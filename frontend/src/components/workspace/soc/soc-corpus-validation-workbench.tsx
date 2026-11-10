@@ -70,6 +70,7 @@ import { SocHandlingBadge } from "@/components/workspace/soc/soc-handling-badge"
 import { memoryRunUsageCopy } from "@/components/workspace/soc/soc-memory-copy";
 import { SocMemoryLearningStatus } from "@/components/workspace/soc/soc-memory-learning-status";
 import { SocRunMemoryContext } from "@/components/workspace/soc/soc-run-memory-context";
+import { SocTraceInvestigationPanel } from "@/components/workspace/soc/soc-trace-investigation-panel";
 import { SocWorkspaceHeader } from "@/components/workspace/soc/soc-workspace-header";
 import {
   formatCorpusGroupOption,
@@ -808,6 +809,10 @@ function AlertDetail({
         memories={alert.memory_contexts}
         runId={alert.run_id}
       />
+
+      {!isRunning && alert.run_id ? (
+        <SocTraceInvestigationPanel runId={alert.run_id} />
+      ) : null}
 
       {alert.learning ? (
         <SocMemoryLearningStatus view={alert.learning} />

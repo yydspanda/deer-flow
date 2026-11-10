@@ -319,12 +319,11 @@ model profile must set `disable_streaming: true`: EAGW returns a complete respon
 LangChain converts that response into one buffered chat chunk without disabling DeerFlow's
 Run/SSE event stream. The old `sec_know_model`, LiteLLM, Celery, and Redis startup scripts
 are reference material, not Host DEV dependencies.
-An optional fourth Trace API process uses the same backend environment through
-`backend/scripts/soc_trace_agent.py`, only with `SOC_TRACE_ENABLED=true`; its
-port defaults to loopback 8300. Health must explicitly report `status=ok`.
-The default unconnected engine reports degraded, so enabling it cannot silently
-pass Host readiness. Stop/status include it even after disabling the flag.
-This scaffold adds no Trace worker, real engine or automatic SOC dispatch.
+TraceAgent runs in an independently developed and deployed project. Host DEV does
+not install or launch its API/worker; the old Trace sidecar and `soc-trace-*` launch
+commands are removed. SOC's optional HTTP consumer requires explicit external URL
+and key configuration and defaults off. Sidecar JSON health checking remains generic:
+where configured, a successful HTTP response must also match the expected health status.
 The Gateway and compatibility Worker must receive the same governed SOC Runtime settings,
 including tenant-policy profile, policy Skill, software-path catalog, environment scope,
 and model-admission limits. Keep those values in the shared start environment rather than

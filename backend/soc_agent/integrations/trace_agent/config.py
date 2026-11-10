@@ -7,6 +7,40 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class TraceDispatchSettings(BaseModel):
+    """Trusted deployment policy, never accepted from API request bodies."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    enabled: bool = False
+    automatic_enabled: bool = False
+    mode: str = "mock"  # External test service only; never starts an embedded mock.
+    environment: str = "dev"
+    scope: str = "default"
+    sampling_probability: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
+    daily_limit: int = Field(default=100, ge=1, le=100, strict=True)
+    max_in_flight: int = Field(default=2, ge=1, le=100, strict=True)
+    wait_timeout_seconds: int = Field(default=3600, ge=60, le=86400)
+    tick_seconds: float = Field(default=2, ge=0.1, le=60, allow_inf_nan=False)
+    selector_model_name: str | None = None
+    capabilities: list[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def check_dispatch_policy(self):
+        if self.mode not in {"mock", "live"}:
+            raise ValueError("Trace mode must be mock or live")
+        if not self.scope.strip() or not self.environment.strip():
+            raise ValueError("Trace deployment scope and environment required")
+        if self.enabled and self.mode == "mock" and self.environment.lower() not in {"dev", "local", "test"}:
+            raise ValueError("Mock Trace is available only in development")
+        if self.automatic_enabled and not self.enabled:
+            raise ValueError("Automatic Trace requires dispatch enabled")
+        if any(not item.strip() or len(item) > 1000 for item in self.capabilities):
+            raise ValueError("Trace capability descriptions must be bounded nonempty text")
+        return self
+
 
 @dataclass(frozen=True)
 class TraceClientSettings:

@@ -1,17 +1,9 @@
-"""Offline contracts for the development Trace service boundary."""
+"""SOC consumer validation retained independently of the removed Trace server."""
 
 import pytest
 from pydantic import ValidationError
-from trace_agent.contracts import (
-    TraceCreateRequest,
-    TraceOperation,
-    TraceResult,
-    TraceStatus,
-    TraceTaskResponse,
-    extract_alert_id,
-    normalize_evidence_gaps,
-    validate_task_id,
-)
+
+from soc_agent.integrations.trace_agent.contracts import TraceResult, TraceStatus, TraceTaskResponse, extract_alert_id, normalize_evidence_gaps, validate_task_id
 
 
 def success():
@@ -69,12 +61,3 @@ def test_identity_and_gaps_keep_input_order_without_inventing_identifiers():
     assert normalize_evidence_gaps("  first? \n\n second? \n first? ") == ["first?", "second?", "first?"]
     with pytest.raises(ValueError):
         normalize_evidence_gaps("x" * 32001)
-    assert TraceOperation(operation_id="retry-1", expected_version=1).expected_version == 1
-    with pytest.raises(ValidationError):
-        TraceOperation(operation_id="retry-1", expected_version=0)
-
-
-@pytest.mark.parametrize("questions", [[""], ["  "], [" not trimmed"], ["first\nsecond"], ["first\rsecond"], ["x" * 16000, "y" * 16000]])
-def test_engine_create_request_requires_already_normalized_question_lines(questions):
-    with pytest.raises(ValidationError):
-        TraceCreateRequest(task_id="task-1", alert={"alertId": "42"}, alert_id="42", evidence_gaps=questions, operation_id="submit-1")

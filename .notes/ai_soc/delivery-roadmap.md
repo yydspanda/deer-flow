@@ -142,11 +142,11 @@ Stage 3 不负责解决真实凭证、生产标签数量或企业基础设施未
 
 ### 6.1 PI-01 Execution Order / 真实能力与调查主线
 
-2026-11-06 Trace integration is limited to the shared-uv package, HTTP contract,
-opt-in API shell, read-only SOC handoff and offline tests described in the
-[developer handoff](../../docs/soc-trace-agent-development.md). The coworker-owned
-real engine, dependency adaptation, durable scheduling and ZEUS integration are
-subsequent work; this scaffold does not close any real Provider or callback gate.
+2026-11-10 用户取消 TraceAgent 同仓开发、共享 uv 和内置部署方向；Trace 在独立项目
+`trace_agent` 中开发部署，后续不再迁入本仓库。`PI-01J` 已完成内置服务、Mock、共享依赖与
+启动接线清理；保留 SOC 自有 HTTP 协议模型、消费方调度/记录及页面草稿，默认关闭。
+这些保留代码不能视为已交付的外部服务接入。未来 SOC 通过 HTTP 对接独立 Trace，客户端
+新版协议适配和 ZEUS 分阶段回填另行实施；本轮没有开启自动调查。
 
 真实 Provider “可以被 MCP/Action 调到”不等于告警消费链已经使用它。`PI-01D1/D2/D3` 后，
 `SocEnrichmentPlanner`、`soc.enrichment_composition.v1`、严格 Registry 绑定和 durable workflow 已能
@@ -171,6 +171,23 @@ shadow 证据留在独立债务轨，恢复时继续使用已经准备好的同�
 | 10 | `PI-01G2` | Governed delegation contract / 受控委派协议 | **Done**: SOC Lead Agent profile 增加 lead-only middleware；只允许 SOC specialist names、trusted ReviewQueue context、1,200-char narrow task、32K server projection、每 chat run 最多两个不同专家、stable lineage；specialist output 仅作为 advisory artifact | general-purpose/bash/未知 subagent、未绑定 context、超预算、重复专家、action marker 和 stopped/capped output 均 fail closed；专家结果不能写 evidence/verdict/memory/approval，Lead Agent 必须重新综合并引用系统证据 |
 | 11 | `PI-01G3` | Product surfaces and replay / 产品入口与回放 | **Done**: Web/TUI 复用 DeerFlow native `task_*` events/subtask state；stable delegated identity 回归通过；NIDS network 与 EDR endpoint 代表样本使用真实 `deepseek-v4-flash` 完成 | 两个 smoke 都是一个预期专家 completed、0 failed/capped、advisory provenance 存在；外部 fake evidence 保留 `mocked=true`、`provider_acceptance_claimed=false`；无专家时基础 Runtime/Lead Agent 仍可独立给结论 |
 | 12 | `PI-01H` | Legacy ZEUS compatibility execution plane / 旧 ZEUS 兼容执行面 | **External implementation done / Internal gate open**: 保留 `/workflow/task`、`/task/task_status`、`getAlertBrief` 与 callback；durable Job、lease Worker、统一 Runtime、legacy projection、Outbox/attempt audit、项目模型网关、Host sidecar、fake E2E、只读 lifecycle/signature smoke 和脱敏 live acceptance runner 已实现 | 外网幂等、租约恢复、签名 wire-body 一致性、回调隔离和容量门回归通过；真实 DEV 必须先证明 `code=200/status=1`，再由 local runner 验证组件组合，并由 ZEUS 上游真实发起、旧页面回读和负载证据最终关闭门禁 |
+| 13 | `PI-01J` | Remove embedded TraceAgent / 清理内置 TraceAgent | **Done 2026-11-10 / Embedded cleanup only**: 解除 SOC 对内置包的依赖，移除服务端、Mock、workspace 依赖和启动/安装入口；SOC HTTP 消费方与记录/UI草稿保留，Trace 独立项目未改动 | 消费方110项、Host/安装/Docker等320项、相邻38项及前后各344项blocking-I/O通过（组间可能重叠）；256个第三方锁记录不变。提交前补6个HTTP故障回归，dispatch/client共44项及前端13项、完整check和后端format通过。全仓测试前后停滞未完成；新版协议、真实接入及回调仍待独立验收 |
+
+`PI-01J` 完成范围与验收边界：
+
+1. 先盘点 `git show 30d0721cb` 及当前工作区；该提交同时包含 SOC 客户端、通用 Host
+   健康检查和历史文档，不整提交回滚，不用 `reset`/`clean` 清除未提交工作。
+2. 将 `client.py`、`handoff.py` 消费的 `trace_agent.contracts` 移到 SOC 自有 HTTP
+   协议边界，之后移除 `backend/packages/trace-agent/`、相关 workspace/source/依赖声明，
+   更新锁文件并保持无关第三方版本；本次清理不包含外部服务的新协议适配。
+3. 清理 `backend/scripts/soc_trace_agent.py`、`scripts/soc-trace.mk`、Makefile include、
+   Host Trace sidecar 和 editable 安装项，以及内置服务专属测试；保留独立有效的通用改进。
+   验证 Docker 构建与 Host 安装不再携带或启动内置 Trace。
+4. 盘点后续未提交的 SOC 调度、路由、迁移和页面：停止同仓整合工作，逐项区分可用于后续
+   HTTP 接入的 SOC 消费方逻辑与应移除的进程内 Mock/服务端耦合；不因此默认交付或启用它们。
+   如迁移已应用，按迁移兼容策略处置，不直接删库、删历史或重写已应用版本。
+5. 将同仓开发手册和启动说明标为已被本决策取代。验收消费方协议/身份校验、默认关闭、
+   无内置包安装与启动，以及既有 SOC 回归。独立 Trace 的真实调查与 ZEUS 回填另设联调门禁。
 
 Current status / 当前状态：`D12-B` 为 `Active / internal evidence pending`；其代码、私有 case matrix 和验收门槛全部保留。`PI-01A` 已完成 production-shaped PingAn Provider、stdio MCP、generic action config、显式 fake smoke，以及 hit/not-found/partial/error/freshness/trim/lineage/persistence 回归；真实内网 `mocked=false` smoke 与实际响应字段复核仍是退出门槛，因此不能标记 Done。`PI-01B1` 已完成 `/public/searchTagContent` Provider/MCP/action 的外网可验证部分，保留 active/expired/inactive/conflicted/unknown/out-of-scope/unusable/not-found 语义；真实 DEV 响应、对象类型、无过期时间语义与持久化 `mocked=false` 证据仍待内网验收。
 

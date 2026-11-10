@@ -2760,16 +2760,24 @@ kafka_consumer_lag
 
 ## 十九、扩展点与插件边界
 
-TraceAgent scaffold is an independently executed investigation provider with a
-shared `trace_agent.contracts` workspace package and opt-in SOC HTTP adapter.
-No Trace SDK/worker is imported by Gateway or the generic harness. The shell
-returns degraded/503 without an explicitly supplied engine; simulated engines
-exist only in tests. Handoff copies original facts and current effective outcome,
-with caller-selected questions and explicit task/alert/tenant/environment binding.
-It neither invents gaps nor registers automatic dispatch, persistence or ZEUS
-callbacks. The three-party protocol and coworker responsibilities are linked in
-`docs/soc-trace-agent-development.md`; actual scheduling and result adoption must
-later cross shared SOC services rather than mutate the initial AnalysisRun.
+Per the 2026-11-10 decision, TraceAgent is developed and deployed in an independent
+project. Its server, engine, worker, MCP/model stack, environment and release lifecycle
+are not DeerFlow responsibilities. Future SOC integration is an HTTP consumer adapter;
+consumer DTOs and validation must not require installing the Trace server workspace.
+
+`PI-01J` in the [roadmap](../ai_soc/delivery-roadmap.md) completed removal of the
+embedded server, workspace dependency, Mock and launch wiring. Generic Host fixes,
+unfinished SOC consumer/tracking/UI work, the SOC migration and existing records are
+preserved. Consumer models belong to the SOC adapter. Tests use HTTP fixtures;
+application code can connect only to explicitly configured external services, including
+DEV mocks. Removal alone does not establish current external protocol compatibility.
+
+Later API integration must validate the external task/alert identity, top-level stage,
+full task snapshots and persisted revisions against the current external agreement.
+SOC owns future selection, quotas, durable tracking and ZEUS delivery; Trace does not
+receive ZEUS callback credentials. Investigations remain independent of initial results,
+human decisions, Memory and response authority. Automatic dispatch stays default-off;
+no real investigation or ZEUS callback readiness is claimed by the existing scaffold.
 
 长期要服务 SOC、防御工程、威胁狩猎、IR、WAF/F5、攻击模拟，所以扩展点要提前固定，但不要过早做动态插件系统。
 

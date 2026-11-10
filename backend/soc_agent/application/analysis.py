@@ -398,6 +398,13 @@ def _build_post_analysis_observers(
                 data_class=data_class,
             )
         )
+    # Register an optional persisted follow-up after existing effective decisions.
+    # This observer never waits for its selector, HTTP request, or report.
+    from soc_agent.application.trace_investigations import build_trace_post_analysis_observer
+
+    trace_observer = build_trace_post_analysis_observer(repository, environment=runtime_environment)
+    if trace_observer is not None:
+        observers.append(trace_observer)
     return tuple(observers)
 
 

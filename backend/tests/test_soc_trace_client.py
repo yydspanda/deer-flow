@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from email.parser import BytesParser
 from email.policy import default
+from pathlib import Path
 
 import httpx
 import pytest
@@ -14,6 +17,54 @@ from soc_agent.integrations.trace_agent import TraceClient, TraceClientError, Tr
 TASK = "11111111-1111-4111-8111-111111111111"
 ALERT = "synthetic-alert-7"
 SECRET = "synthetic-private-trace-key"
+
+
+def test_http_consumer_operates_when_trace_server_package_is_unavailable():
+    backend = Path(__file__).resolve().parents[1]
+    code = r"""
+import asyncio
+import importlib.abc
+import sys
+
+sys.path.insert(0, sys.argv[1])
+
+class NoTraceServer(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "trace_agent" or fullname.startswith("trace_agent."):
+            raise ModuleNotFoundError("Trace server package is unavailable")
+
+sys.meta_path.insert(0, NoTraceServer())
+
+import httpx
+from soc_agent.application.trace_investigations import load_trace_dispatch_settings
+from soc_agent.integrations.trace_agent import TraceClient, TraceClientSettings
+
+assert not load_trace_dispatch_settings({}).enabled
+requests = []
+
+def handle(request):
+    requests.append(request)
+    if request.method == "POST":
+        body = {"taskId": "public-task", "status": "PENDING"}
+    else:
+        body = {"taskId": "public-task", "status": "RUNNING", "result": {"alert_id": "synthetic-alert"}}
+    return httpx.Response(202 if request.method == "POST" else 200, json=body, headers={"X-Trace-Revision": "1"})
+
+async def main():
+    settings = TraceClientSettings(enabled=True, base_url="http://trace.example.invalid/v1", api_key="synthetic-key")
+    async with TraceClient(settings, transport=httpx.MockTransport(handle)) as client:
+        acknowledgement = await client.create(task_id="public-task", expected_alert_id="synthetic-alert", alert={"alertId": "synthetic-alert"}, request_id="stable-create")
+        assert not acknowledgement.alert_identity_verified
+        snapshot = await client.get("public-task", expected_alert_id="synthetic-alert")
+        assert snapshot.alert_identity_verified
+        assert snapshot.data.result.alert_id == "synthetic-alert"
+    assert len(requests) == 2
+    assert not any(name == "trace_agent" or name.startswith("trace_agent.") for name in sys.modules)
+
+asyncio.run(main())
+"""
+    result = subprocess.run([sys.executable, "-I", "-c", code, str(backend)], text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stderr
 
 
 def settings(**changes):

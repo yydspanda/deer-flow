@@ -151,10 +151,21 @@ Memory and PingAn work also follow their own nearest `AGENTS.md`.
 ## Agent, Skill, And Action Boundaries
 
 - Trace integration is a default-disabled external investigation adapter in
-  `integrations/trace_agent/`; shared API types live in the `soc-trace-agent`
-  workspace package. Follow [the developer handoff](../../docs/soc-trace-agent-development.md).
-  The scaffold has no dispatcher, ZEUS callback or real engine. Preserve effective
-  outcome provenance; never regenerate gaps or treat all manual checks as tool work.
+  `integrations/trace_agent/`; consumer API types live in that SOC adapter, with no
+  dependency on a Trace server workspace. Follow [the integration boundary](../../docs/soc-trace-agent-development.md).
+  `core/trace_investigations.py` owns post-analysis selection and durable Processing
+  Jobs; `application/trace_investigations.py` composes observers and the separate worker.
+  Dispatch defaults off; only existing effective advice may be selected, then sampled
+  once (30% default). Migration 0034 stores daily admission and remote in-flight state:
+  100/day in Asia/Shanghai, default two in flight, serialized across replicas using the
+  shared SOC DB. A local lease ending never frees a remote slot. Unknown submissions
+  reconcile the same public task; late results cannot replace a published timeout.
+  DEV management routes and panels are optional; headless dispatch needs no frontend.
+  Trace engine, worker and MCP/model code belong in the independent Trace project;
+  tests use HTTP fixtures, never import or start its server. External mock services
+  are DEV-only. The retained consumer work has not been adapted to the latest external
+  protocol or accepted for production; no ZEUS callback is connected. Never regenerate
+  gaps or treat all manual checks as tool work.
 
 - SOC Lead Agent reuses DeerFlow's `lead_agent`, middleware, Skill, MCP, and subagent
   mechanisms. `backend/soc_agent/lead_agent.py` is an adapter/configuration boundary, not

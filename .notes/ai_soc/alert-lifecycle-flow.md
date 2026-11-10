@@ -1,12 +1,28 @@
 # SOC Alert Lifecycle Flow / SOC 预警完整流转
 
-> Updated: 2026-09-08
+> Updated: 2026-11-10
 >
 > 本文只描述当前项目里的 SOC Agent 端到端运行过程、状态流转、数据写入和安全边界。
 >
 > 研判结束后的细分状态与完整中文分支图见 [从研判结论到企业策略](governance/decision-to-policy-flow.md)，包含真实告警 `1966558` 的路径。
 >
 > Principle / 原则：LLM、Lead Agent、skills、MCP/tools 都只能在受控边界内参与研判；主流程、状态机、权限、审计和持久化由 SOC Runtime / Core Services 掌握。
+
+## Optional Trace investigation / 可选后续调查
+
+Trace已改为独立项目开发部署，本仓库仅保留默认关闭的SOC消费方与跟踪代码，
+不包含或启动Trace引擎、worker及进程内Mock。下面描述保留的可选调度路径，
+不代表已通过独立Trace最新协议或生产联调；ZEUS分阶段回填尚未接入。
+
+初判持久化后，显式开启的Trace observer只登记候选；独立后台工作者从当前有效
+后续建议中选择可由日志查询回答的问题，再按保存的30%概率抽样。无需调查、
+未抽中或北京时间当日100个额度已满均形成可解释状态，不改写初判。
+专用Processing Jobs管理短执行步骤，`soc_trace_investigations`保存问题来源、
+抽样、每日占额、远端在途状态和版本。默认最多两个远端调查，释放本地租约
+不释放远端名额；未知提交查原任务，超时后迟到报告另存，不覆盖已发布状态。
+DEV页面展示两份结果，提供受鉴权的手工验证、取消、恢复；关闭页面不停止调查。
+离线测试使用HTTP响应替身；外部模拟服务仅供DEV。真实MCP/Trace与ZEUS分阶段回填
+仍是独立联调门禁，不能用模拟报告关闭这些门禁。
 
 ## 0. Icon Legend / 图标说明
 

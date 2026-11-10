@@ -345,6 +345,11 @@ class SqlAlchemyAlertRepository:
 
         return SqlAlchemyProcessingJobRepository(self._session_factory)
 
+    def trace_investigations(self):
+        from soc_agent.db.trace_investigations import SqlAlchemyTraceInvestigationRepository
+
+        return SqlAlchemyTraceInvestigationRepository(self)
+
     def save_analysis_bundle(
         self,
         *,

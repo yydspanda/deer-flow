@@ -24,6 +24,7 @@ import type {
   SocMemoryWorkingDraft,
   SocMemoryWorkingDraftView,
 } from "./memory-working-draft";
+import type { SocTraceRunView } from "./trace";
 import type {
   SocAgentActionResult,
   SocAgentApprovalGrant,
@@ -554,6 +555,52 @@ export async function getSocAlertInvestigationContext(
     response,
     "Failed to load SOC alert investigation",
   );
+}
+
+export async function getSocTraceRun(
+  runId: string,
+  context?: SocRequestContext,
+  signal?: AbortSignal,
+): Promise<SocTraceRunView | null> {
+  const response = await fetch(
+    `${getBackendBaseURL()}/api/soc/trace/runs/${encodeURIComponent(runId)}`,
+    { headers: buildSocHeaders(context), signal },
+  );
+  // The server owns DEV availability; the browser does not infer it from its URL.
+  if (response.status === 404) return null;
+  return readJson<SocTraceRunView>(response, "读取 Trace 调查失败");
+}
+
+export async function requestSocTraceInvestigation(
+  runId: string,
+  context: SocRequestContext,
+): Promise<SocTraceRunView> {
+  const response = await fetch(
+    `${getBackendBaseURL()}/api/soc/trace/runs/${encodeURIComponent(runId)}/investigations`,
+    {
+      method: "POST",
+      headers: buildSocHeaders(context, { json: true, stateChanging: true }),
+      body: JSON.stringify({ manual: true }),
+    },
+  );
+  return readJson<SocTraceRunView>(response, "提交 Trace 调查失败");
+}
+
+export async function operateSocTraceInvestigation(
+  investigationId: string,
+  action: "cancel" | "resume",
+  expectedVersion: number,
+  context: SocRequestContext,
+): Promise<SocTraceRunView> {
+  const response = await fetch(
+    `${getBackendBaseURL()}/api/soc/trace/investigations/${encodeURIComponent(investigationId)}/${action}`,
+    {
+      method: "POST",
+      headers: buildSocHeaders(context, { json: true, stateChanging: true }),
+      body: JSON.stringify({ expected_version: expectedVersion }),
+    },
+  );
+  return readJson<SocTraceRunView>(response, "更新 Trace 调查失败");
 }
 
 export async function listSocReviewItems({

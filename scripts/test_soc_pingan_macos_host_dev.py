@@ -268,6 +268,7 @@ def test_install_plan_uses_frozen_hash_export_and_internal_mirror(
     assert "--require-hashes" in flattened
     assert "--no-deps" in flattened
     assert "--editable" in flattened
+    assert all("trace-agent" not in part for part in flattened)
     assert "--frozen-lockfile" in flattened
     assert "pingan-dev" in flattened
     assert "/opt/python3.12" in flattened
@@ -308,6 +309,10 @@ def test_install_plan_reinstalls_every_workspace_member_after_hash_sync(
     # into the same environment before optional source entrypoints can import them.
     assert installed_members == {
         str(tmp_path / "backend" / member) for member in workspace
+    }
+    assert installed_members == {
+        str(tmp_path / "backend/packages/harness"),
+        str(tmp_path / "backend/packages/extension-api"),
     }
     assert local_index > sync_index
     assert "--no-deps" in local_install

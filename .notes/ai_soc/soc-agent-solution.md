@@ -2679,19 +2679,32 @@ mutating the original run.
 
 ---
 
-### 11.5 TraceAgent integration scaffold (2026-11-06)
+### 11.5 TraceAgent external service boundary (decision 2026-11-10)
 
-Trace is a separately executed investigation provider, not a second DeerFlow Lead
-Agent. The `soc-trace-agent` workspace package and SOC HTTP adapter share typed
-contracts under one backend uv lock. The current delivery is a default-disabled
-development shell and offline contract tests; the real engine, durable dispatch,
-callback integration and automatic trigger policy are not connected. See the
-[developer handoff](../../docs/soc-trace-agent-development.md) and the supplied
-[three-party contract](../../validation/trace_agent/ZEUS-AI研判-TraceAgent三方交互流程与接口约定.md).
-Handoff consumes existing effective outcomes and explicitly selected questions;
-it does not change initial-analysis prompts or generate investigative wish lists.
-Initial results and transfer remain independent from investigation. Existing
-governed enrichment and Lead Agent paths keep their ownership and authority.
+The user has moved TraceAgent development and deployment to the independent
+`trace_agent` project and cancelled the earlier same-repository/shared-uv direction.
+Do not migrate its real engine, MCP/model clients, worker or server into DeerFlow.
+Trace owns its environment and deployment; future SOC integration consumes HTTP APIs.
+The independently deployed service's readiness is user-reported, not verified here.
+
+Removal task `PI-01J` is **complete**; see [the roadmap](delivery-roadmap.md).
+The embedded server, Mock, workspace dependency, CLI and Host launch/installation
+wiring are removed. SOC's consumer-side protocol models now live in its own adapter;
+neither application code nor tests need a Trace server package. Explicit external
+HTTP configuration is required even for a DEV mock service. The unfinished SOC
+client, durable tracking, schema and UI work are retained, default-off; this does not
+claim they are delivered or enabled. The [integration guide](../../docs/soc-trace-agent-development.md)
+now describes this independent-service boundary instead of engine migration.
+
+Future HTTP integration and ZEUS callbacks remain separate implementation gates.
+Reconcile the current external protocol before connection, including top-level `type`
+and complete create/get/resume/cancel snapshots; the local earlier contract is not an
+up-to-date compatibility guarantee. SOC owns task selection, sampling, quotas, tracking
+and ZEUS callbacks; Trace never receives ZEUS callback credentials. Selection uses
+existing effective follow-ups without changing initial-analysis prompts. Initial
+results, human decisions, Memory and response authority retain their existing owners.
+Automatic dispatch stays default-off; neither mock evidence nor a configuration check
+proves real investigation or production integration readiness.
 
 ## 12. Security and Permission Model / 安全与权限模型
 

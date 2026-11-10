@@ -12,9 +12,11 @@ guides that own it:
 - SOC Web workspace: `frontend/src/app/workspace/soc/AGENTS.md`
 - Offline/local validation: `validation/AGENTS.md`
 
-TraceAgent's default-disabled integration scaffold uses the shared backend uv
-workspace. See `docs/soc-trace-agent-development.md` for the independent package,
-SOC adapter and coworker handoff; it does not replace the DeerFlow Lead Agent.
+TraceAgent is developed and deployed in its own project under the 2026-11-10 user
+decision; future SOC integration uses HTTP. Cleanup task `PI-01J` removed the earlier
+embedded server/shared-uv dependency. SOC-owned HTTP models and optional consumer
+work remain default-off; current external protocol acceptance is still pending. Do not
+migrate a real Trace engine here; see `docs/soc-trace-agent-development.md` for the boundary.
 
 The authoritative design, execution ledger, and engineering contracts are
 `.notes/ai_soc/soc-agent-solution.md`, `.notes/ai_soc/progress.md`,

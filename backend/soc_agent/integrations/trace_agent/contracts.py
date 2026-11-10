@@ -1,8 +1,9 @@
-"""Shared wire contracts from the reviewed ZEUS/AI/Trace handoff agreement.
+"""SOC-owned DTOs and validation for the retained legacy HTTP consumer.
 
-These models validate representations, not investigation quality or execution
-readiness. Durable identity, idempotence, revisions and fencing belong to the
-real engine implementing :class:`trace_agent.engine.TraceEngine`.
+These models preserve the earlier consumer wire shape during server removal;
+they do not establish compatibility with the independently deployed Trace API.
+Keep only response DTOs and client input checks here. Server engines, requests,
+workers and execution semantics belong to the external Trace project.
 """
 
 from __future__ import annotations
@@ -122,47 +123,8 @@ class TraceTaskResponse(TraceCreateResponse):
         return self
 
 
-# A complete GET representation; operation acknowledgements use TraceCreateResponse.
-TraceSnapshot = TraceTaskResponse
-
-
 class TraceHealth(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     status: Literal["ok", "degraded"]
     detail: str | None = None
-
-
-class TraceOperation(TraceModel):
-    operation_id: str = Field(min_length=1, max_length=256)
-    expected_version: int = Field(ge=1, strict=True)
-
-    @field_validator("operation_id")
-    @classmethod
-    def nonempty_operation_id(cls, value: str) -> str:
-        if not value.strip() or any(ord(character) < 32 or ord(character) == 127 for character in value):
-            raise ValueError("Invalid operation id")
-        return value
-
-
-class TraceCreateRequest(TraceModel):
-    """Engine input: original alert object and already normalized question lines."""
-
-    task_id: str
-    alert: dict[str, Any]
-    alert_id: str
-    evidence_gaps: list[str] = Field(default_factory=list)
-    operation_id: str = Field(min_length=1, max_length=256)
-
-    _task_id = field_validator("task_id")(validate_task_id)
-
-    @model_validator(mode="after")
-    def matching_identity(self) -> Self:
-        if extract_alert_id(self.alert) != self.alert_id:
-            raise ValueError("Alert identity does not match the submission")
-        TraceOperation(operation_id=self.operation_id, expected_version=1)
-        if any(not value or value != value.strip() or value.splitlines() != [value] for value in self.evidence_gaps):
-            raise ValueError("evidence_gaps must contain normalized, nonempty question lines")
-        if len("\n".join(self.evidence_gaps)) > MAX_EVIDENCE_GAPS_CHARS:
-            raise ValueError("evidence_gaps exceeds its character limit")
-        return self

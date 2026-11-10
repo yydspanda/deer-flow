@@ -11,9 +11,9 @@ from urllib.parse import quote
 
 import httpx
 from pydantic import ValidationError
-from trace_agent.contracts import TraceCreateResponse, TraceHealth, TraceTaskResponse, extract_alert_id, normalize_evidence_gaps, validate_task_id
 
 from .config import TraceClientSettings
+from .contracts import TraceCreateResponse, TraceHealth, TraceTaskResponse, extract_alert_id, normalize_evidence_gaps, validate_task_id
 
 
 class TraceClientError(RuntimeError):

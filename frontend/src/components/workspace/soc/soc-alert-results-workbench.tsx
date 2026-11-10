@@ -47,6 +47,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SocCaseOutcomePanel } from "@/components/workspace/soc/soc-case-outcome-panel";
 import { SocHandlingBadge } from "@/components/workspace/soc/soc-handling-badge";
 import { SocMemoryLearningStatus } from "@/components/workspace/soc/soc-memory-learning-status";
+import { SocTraceInvestigationPanel } from "@/components/workspace/soc/soc-trace-investigation-panel";
 import { SocWorkspaceHeader } from "@/components/workspace/soc/soc-workspace-header";
 import {
   useCorrectSocReviewRun,
@@ -583,6 +584,8 @@ export function SocAlertResultsWorkbench({
                   </dl>
                 </section>
               )}
+
+              <SocTraceInvestigationPanel runId={selectedRunId} />
 
               {!operatorOutcome && selectedResult.attention_level !== "none" ? (
                 <section

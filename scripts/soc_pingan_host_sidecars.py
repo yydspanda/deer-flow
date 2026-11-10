@@ -88,27 +88,6 @@ def build_pingan_sidecar_specs(
                 ),
             )
         )
-    # Trace is an independent, optional process. This switch starts its API;
-    # it does not enable SOC investigation dispatch or install a real engine.
-    if include_disabled or _env_bool(environment, "SOC_TRACE_ENABLED", False):
-        trace_port = _env_port(environment, "TRACE_AGENT_PORT", 8300)
-        specs.append(
-            HostDevSidecarSpec(
-                name="trace-agent",
-                command=(
-                    str(python),
-                    str(root / "backend" / "scripts" / "soc_trace_agent.py"),
-                    "serve",
-                    "--host",
-                    "127.0.0.1",
-                    "--port",
-                    str(trace_port),
-                ),
-                process_marker="soc_trace_agent.py",
-                health_url=f"http://127.0.0.1:{trace_port}/health",
-                expected_health_status="ok",
-            )
-        )
     return tuple(specs)
 
 

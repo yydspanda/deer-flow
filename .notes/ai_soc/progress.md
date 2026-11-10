@@ -3,10 +3,10 @@
 ## Current Pointer / 当前指针
 - **Current Stage:** `PI`
 - **In Progress Task:** `PI-01`
-- **Current Objective:** 按用户确认完成TraceAgent共同开发架子：同仓库、共享uv、独立Trace接口和SOC交接边界。现有Runtime初判和有效后续建议保持原样；本轮不启用自动调查。`PI-01H / D12-B`真实内网集成验收及经验质量门禁继续保持未关闭。
-- **Next Gate:** Trace同事按接入手册迁入真实引擎、适配共同依赖并通过接口/持久化测试；之后再接SOC按需派发、后台跟踪和ZEUS分阶段回填。当前模拟联调不代表真实日志查询、生产调查或回调已可用。
+- **Current Objective:** `PI-01J`内置TraceAgent清理已完成：SOC消费方改用自有协议模型，移除内置服务、workspace、Mock与启动入口，独立Trace项目未改动。保留的HTTP消费方与记录/UI草稿默认关闭，不宣称已完成新版协议或生产对接。
+- **Next Gate:** `PI-01H / D12-B`真实内网集成验收及经验质量门禁继续保持未关闭。后续外部Trace的新版HTTP协议适配、联调与ZEUS分阶段回填待用户重新安排；不再迁入真实Trace引擎。
 - **Roadmap:** [`delivery-roadmap.md`](delivery-roadmap.md)
-- **Last Updated:** `2026-11-06`
+- **Last Updated:** `2026-11-10`
 ## Current Constraints / 当前约束
 | Boundary | Current fact |
 |---|---|
@@ -14,6 +14,7 @@
 | Persistence | 生产/准生产目标为 PostgreSQL；当前 DEV/仿真使用独立 SOC SQLite |
 | LLM control | Runtime 掌握固定控制流；LLM 处理 bounded analysis；Policy/approval/service 掌握动作权限 |
 | Real integration | 外网 mock/fixture 只证明流程可达；真实门禁必须以 PingAn DEV 的 `mocked=false` 证据关闭 |
+| Trace ownership | Trace独立开发部署，不再合入本仓库；`PI-01J`已移除内置服务，后续仅以HTTP服务边界对接 |
 | Upstream baseline | `v2.2.0@58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a`；2026-11-06 按用户选择合并稳定版，暂不引入 `main` 的 2.3.0-dev；main 漂移检查和阈值不变，兼容决策见本轮记录 |
 
 ## Recent Completion Records / 近期完成记录
@@ -24,6 +25,10 @@
 - **Verification:** 102项Trace契约/客户端/交接/ASGI联调/启动检查、71项Mac安装/启停、前后各344项blocking-I/O通过；共享锁安装验证保留全部现有第三方版本与来源。独立复核补齐Mac本地包安装及重复JSON字段/非有限值拒绝。全量回归暴露的指南登记和可选Makefile导入问题已修复，相关22项及配置升级28项重跑通过。全量前后均运行但未全绿、未完整结束：前置与包创建并行，不能视为纯净基线；后置的调度顺序及超时两项失败经隔离重跑均通过，未修改其源码。Ruff、格式、进度和指南检查通过；不以局部通过冒充全仓通过。
 - **Boundary:** 真实Trace引擎、Celery/日志工具、持久调度、自动触发、页面及ZEUS回调未接入；无真实调查、内网发布或服务重启。默认客户端关闭，API返回degraded/503。离线替身只在测试内，不关闭PI-01H/D12-B或其他真实集成门禁。
 - **Handoff follow-up:** 新人手册按个人环境安装、离线测试、独立启动、合成接口请求和引擎迁入五步展开，明确不依赖SOC启动及未接引擎时的not_ready/503预期；独立复核移除会要求SOC私有运行资料的Host check步骤。14段Shell及Python入口示例语法、本地链接通过；102项专项复跑及全后端format通过。按用户授权提交并推送个人origin，未操作upstream。
+- **2026-11-10 decision follow-up:** 用户取消同仓开发方向，独立Trace项目已由用户另行部署；仅登记`PI-01J`清理任务并更正当前架构/交接指引。原提交`30d0721cb`共40文件，含应保留的消费方和通用改进，不能盲目revert；后续未提交调度/Mock/页面仍待盘点。此前完成记录为历史事实，不代表当前方向或生产接入完成；本轮未删除代码、变更依赖、迁移数据库或重启服务。
+- **2026-11-10 cleanup follow-up (`PI-01J`, Done):** 用户随后授权实施。已移除内置包/Mock/CLI/Make/Host接线，消费方DTO迁至SOC目录，所有模式只使用显式外部HTTP客户端，默认保持关闭；保留通用Host健康检查、SOC数据库迁移和UI草稿。锁仅少本地Trace包，256个第三方完整记录不变；无独立Trace项目修改、业务库操作、模型/ZEUS调用或服务重启。备份和逐文件清单保存在本机`/tmp/soc-trace-removal-3ldse7jc/`。
+- **Cleanup verification:** 消费方110项、Host/安装/Docker等320项（2跳过）、相邻schema/Gateway/研判38项、指南14项及前后各344项blocking-I/O（各1跳过）通过，组间可能重叠；离线锁检查、Docker等效sync dry-run、Host依赖导出、Ruff和进度/指南检查通过，未构建真实Docker镜像。保留草稿的局部模型配置索引缺陷经原红测试修复，不改全局配置；同时间戳任务测试只调整合成时钟，保留断言。全仓make test前置停滞后终止，后置180秒未完成，不宣称全仓通过；前端ESLint通过，TypeScript因3项本机依赖缺失及2项清理前已有测试hook类型错误失败，聚焦前端测试停滞后结束。前端文件保持清理前字节，不以这些结果证明生产接入。
+- **Pre-push follow-up:** 用户授权提交推送后，修正保留调度草稿中3处异常回调的变量捕获，新增6个离线HTTP故障回归，最终消费方7文件共116项通过（其中dispatch/client共44项）。两个前端测试hook显式返回void；按现有锁从本机缓存恢复依赖，依赖清单与前端锁不变，13项前端测试及完整`pnpm check`通过；`make format`通过。同步独立Trace最新协议文档并标明实现/数据库升级属于独立项目，SOC消费方仍未适配新版协议；默认关闭与真实集成门禁不变，本地缓存元数据不纳入提交。
 
 ### 2026-11-06 — Integrate upstream v2.2.0 and isolate SOC hooks
 - **Task:** `UP-SYNC`

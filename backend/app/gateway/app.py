@@ -61,6 +61,7 @@ from app.gateway.routers import (
     soc_normalization,
     soc_operations,
     soc_review,
+    soc_trace,
     subagent_batches,
     subagents,
     suggestions,
@@ -1437,6 +1438,9 @@ This gateway provides runtime endpoints for agent runs plus custom endpoints for
 
     # SOC alert results are keyed by run and exist independently of human tasks.
     app.include_router(soc_alerts.router)
+
+    # DEV management is separately gated; durable Trace dispatch is optional.
+    app.include_router(soc_trace.router)
 
     # SOC review queue API is mounted at /api/soc/review
     app.include_router(soc_review.router)

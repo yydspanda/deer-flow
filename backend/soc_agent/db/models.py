@@ -11,6 +11,26 @@ from sqlalchemy.orm import Mapped, mapped_column
 from soc_agent.db.base import SocBase
 
 
+class SocTraceInvestigationRow(SocBase):
+    """One durable selection/admission per trusted business task and Run."""
+
+    __tablename__ = "soc_trace_investigations"
+    __table_args__ = (
+        UniqueConstraint("scope", "run_id", name="uq_soc_trace_scope_run"),
+        UniqueConstraint("scope", "business_key", name="uq_soc_trace_scope_business"),
+        Index("ix_soc_trace_daily", "scope", "admitted_day"),
+        Index("ix_soc_trace_in_flight", "scope", "remote_active"),
+    )
+    investigation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(256), nullable=False)
+    business_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    run_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    admitted_day: Mapped[str | None] = mapped_column(String(10))
+    remote_active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    record_payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+
+
 class SocAnalysisRunRow(SocBase):
     """Persisted SOC analysis run.
 

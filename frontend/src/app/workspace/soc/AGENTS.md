@@ -16,6 +16,7 @@ the detailed guide retains the full implementation and acceptance contracts.
 | Corpus workbenches, environment controls or experiments | [DEV validation](workspace-guide.md#dev-validation-surfaces) |
 | Operational reporting or lifecycle views | [Operations](workspace-guide.md#operations) |
 | Learning/validation batches and recovery | [Quick batch validation](workspace-guide.md#quick-batch-validation) |
+| Trace request/status/report panels | [DEV Trace investigation](workspace-guide.md#dev-trace-investigation) |
 
 Preserve server ownership of authorization, provenance, task state and persistence.
 UI hints do not grant authority. Show action failures and saved-state transitions;

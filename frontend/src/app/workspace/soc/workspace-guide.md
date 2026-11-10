@@ -630,3 +630,30 @@ Run status is a server-side list filter (all/success/running/failed/not-run), ap
 before count and pagination, independent of batch execution scope. Success means a
 finished analysis, not an ignored alert or reviewed Memory. Batch progress changes
 refresh lists even when the selected status currently has no visible rows.
+
+## DEV Trace investigation
+
+Trace itself is independently developed and deployed. This panel is retained SOC
+consumer work, not an embedded Trace server or proof of live integration readiness.
+Automatic dispatch defaults off; current external protocol adaptation is still pending.
+
+`SocTraceInvestigationPanel` is shared by the corpus alert detail and normal SOC
+result detail. It reads `/api/soc/trace/runs/{run_id}` through `core/soc`; a server
+404 hides the panel. Never infer DEV eligibility from the browser hostname or
+expose Trace credentials in frontend settings. The server owns eligibility,
+selected questions, sampling, quota, and `can_manual/can_cancel/can_resume`.
+
+Keep the original SOC outcome unchanged. Render the investigation as a separate
+status and report, with a persistent mock/live label. External mock reports and offline
+HTTP fixtures are development data, not new evidence. Questions come only from the saved server projection;
+the browser must not mine old gaps or turn human confirmation tasks into queries.
+Manual validation bypasses sampling only and still respects server eligibility and
+quota. Do not offer a per-task mock scenario override.
+
+Poll only the selected run every five seconds while its status is pending,
+including `submission_unknown` while the server reconciles its receipt. Stop at
+settled states and abort obsolete reads on run changes. Do not poll the full
+analysis context. A lower investigation version must not overwrite a newer
+acknowledgement. Commands send a stable Idempotency-Key, with `expected_version`
+for cancel/resume; a lost response retains the same key for explicit retry.
+Do not automatically replay failed commands or expose resume for unknown receipts.

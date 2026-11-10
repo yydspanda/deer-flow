@@ -125,11 +125,13 @@ Trace 返回的 taskId           11111111-1111-4111-8111-111111111111
 
 ### 4.2 type 的位置和含义
 
-`type` 放在：
+`type` 放在任务响应和 callback 顶层，与 `taskId`、`status`、`result` 同层级：
 
 ```text
-result.analysis_result.type
+type
 ```
+
+Trace 创建、查询、恢复、取消的任务响应均固定 `type=2`，结果字段直接放在 `result`。我方 → ZEUS 的 callback 使用 `type=1/2`；`result.analysis_result` 保留分类、报告、`result_version` 和 `investigation_status`，不再包含 `type`。两条边界的结果层级仍不同，详见第 8、9 节。
 
 | 值 | 含义 | 接收规则 |
 |---|---|---|
@@ -138,9 +140,9 @@ result.analysis_result.type
 | 缺省、`null`、空字符串 | 兼容旧版初判 | 仅作为旧协议兼容，解释为 1 |
 | 其他值 | 未约定类型 | 返回协议错误，不默认为初判 |
 
-建议只接受数字 `1/2`；字符串 `"1"/"2"` 是否兼容，在 ZEUS 接收端统一处理，不由各模块各自猜测。
+Trace 任务响应必须使用数字 `2`，不接受缺省、字符串或其他值。上表的旧版初判兼容只适用于 ZEUS callback；callback 建议只接受数字 `1/2`，字符串 `"1"/"2"` 是否兼容在 ZEUS 接收端统一处理，不由各模块各自猜测。
 
-`type` 不替代原有 `executeType`，两者没有枚举对应关系。
+`type` 不替代原有 `executeType`，两者没有枚举对应关系。旧版缺省兼容仅针对既有未传 `type` 的初判消息；新版发送端只在顶层传递 `type`，不能在 `analysis_result` 中重复设置。
 
 ### 4.3 以 taskId 和 type 区分阶段
 
@@ -290,10 +292,10 @@ sequenceDiagram
 |---|---|---|---|
 | ZEUS → 我方 | 现有 `POST /workflow/task` | 发起研判 | 保留现有入参和任务 ID 返回关系 |
 | 我方 → ZEUS | `POST /public/alertModelCallback` | 初判、调查状态与结果回填 | 新增 type、分类、关联及调查状态；保留现有鉴权 |
-| 我方 → Trace | `POST /traces` | 按需创建调查 | 接收上游 `task_id` 和 `evidence_gaps` |
-| 我方 → Trace | `GET /traces/{task_id}` | 统一查询状态和报告 | 固定结果结构，支持新版状态 |
-| 我方 → Trace | `POST /traces/{task_id}/resume` | 显式恢复失败调查 | 同 ID，操作幂等及新状态需补齐 |
-| 我方 → Trace | `POST /traces/{task_id}/cancel` | 请求取消调查 | 同 ID，明确取消不等于进程已退出 |
+| 我方 → Trace | `POST /traces` | 按需创建调查 | 接收上游 `task_id` 和 `evidence_gaps`；返回四字段任务快照 |
+| 我方 → Trace | `GET /traces/{task_id}` | 统一查询状态和报告 | 返回 taskId/type/status/result，type 固定为 2 |
+| 我方 → Trace | `POST /traces/{task_id}/resume` | 显式恢复失败调查 | 同 ID，操作幂等；返回四字段任务快照 |
+| 我方 → Trace | `POST /traces/{task_id}/cancel` | 请求取消调查 | 同 ID，返回四字段任务快照；取消不等于进程已退出 |
 | 我方 → Trace | `GET /health` | 服务探测 | 读取业务 status，不能只看 HTTP 200 |
 
 ZEUS 发起调查重试／取消时仍调用我方，由我方转发对应 Trace 操作。我方供页面操作使用的具体管理路由属于后续实现项，本文不把尚不存在的路由描述成可执行接口。
@@ -321,7 +323,7 @@ ZEUS 发起调查重试／取消时仍调用我方，由我方转发对应 Trace
 
 ## 8. 我方与 Trace Agent 的接口契约
 
-本节以同事提供的“联调 API 调整”为基础，补充固定非成功结果、理由、幂等和恢复语义。新增技术建议在对应小节单独标出。
+本节以同事提供的“联调 API 调整”为基础，补充固定非成功结果、理由、幂等和恢复语义。**本次为 Trace 与 AI 研判服务双方的线协议升级：创建、查询、恢复、取消的所有正常任务响应均携带顶层 `taskId`、`type`、`status`、`result`，`type` 固定为数字 `2`。调用方与服务需同步适配，不能继续依赖只有 taskId/status 的旧 ACK。** `result` 沿用 `TraceResult` 的业务结构；健康检查及 HTTP 层错误不套用任务响应信封。新增技术建议在对应小节单独标出。
 
 ### 8.1 创建任务
 
@@ -338,12 +340,22 @@ X-Request-Id: 本次提交操作标识
 | `task_id` | 字符串 | 是 | ZEUS、我方、Trace 统一的任务 ID |
 | `evidence_gaps` | 字符串 | 否 | 每个非空行一个待核实问题；不加标题和手工编号 |
 
-已有文件大小及问题长度限制沿用 Trace 配置，联调时核实实际值。创建成功返回 HTTP 202：
+已有文件大小及问题长度限制沿用 Trace 配置，联调时核实实际值。创建接口可靠保存任务并安排后台调查后尽快返回，不等待调查结束。新建成功返回 HTTP 202，并携带完整任务快照及 `X-Trace-Revision`：
 
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
-  "status": "PENDING"
+  "type": 2,
+  "status": "PENDING",
+  "result": {
+    "alert_id": "100002",
+    "report": null,
+    "verdict": null,
+    "verdict_reason": null,
+    "riskLevel": null,
+    "completeness": null,
+    "confidence": null
+  }
 }
 ```
 
@@ -351,7 +363,7 @@ X-Request-Id: 本次提交操作标识
 
 1. 同 task_id、相同告警和问题清单：复用任务，不重复派发，返回当前真实状态。
 2. 同 task_id、不同告警或问题：HTTP 409，不能覆盖。
-3. 任务已 SUCCESS：重复提交返回 SUCCESS，不退回 PENDING。
+3. 任务已 SUCCESS：重复提交返回 SUCCESS 及已持久保存的正式结果，不退回 PENDING，不返回 SUCCESS 配空业务结果。
 4. 任务已 FAILED：重复创建仍返回 FAILED；显式重试必须使用 resume。
 5. 建议新建返回 202，复用已有任务返回 200；调用方接受这两种正常响应，并以 body.status 为准。
 
@@ -364,11 +376,12 @@ GET /traces/11111111-1111-4111-8111-111111111111
 X-API-Key: 按Trace环境配置
 ```
 
-查询已知任务正常返回 HTTP 200，统一结构为：
+查询已知任务只读取持久状态和结果，不重新发起调查；正常返回 HTTP 200。以下统一结构也适用于创建、恢复、取消的正常任务响应：
 
 | 字段 | 类型 | 约定 |
 |---|---|---|
 | `taskId` | string | 与提交值完全一致 |
+| `type` | integer，固定 2 | 调查阶段；与 taskId/status/result 同层级 |
 | `status` | string | 第 8.3 节的六种状态 |
 | `result` | object | 对已知任务始终是对象，不使用整个 result=null |
 | `result.alert_id` | string | 始终保留创建时绑定的告警 ID |
@@ -381,7 +394,7 @@ X-API-Key: 按Trace环境配置
 | `errorCode` | string，可选 | 失败／取消等情况的稳定错误码，不放原始异常栈 |
 | `errorMessage` | string，可选 | 简短可展示说明，不包含凭证或无关原始日志 |
 
-这里“固定结果对象”覆盖 PENDING、RUNNING、RETRYING、FAILED、CANCELLED。任务不存在等 HTTP 层错误继续使用错误响应，不伪造一个没有登记过的 alert_id。
+这里“固定结果对象”覆盖创建、查询、恢复、取消的所有正常任务响应：PENDING、RUNNING、RETRYING、FAILED、CANCELLED 时仅 alert_id 有值，其他业务字段为 null；SUCCESS 必须返回已保存的完整正式结果。同 taskId 的幂等重放若已到 SUCCESS，也遵守这一规则。任务不存在等 HTTP 层错误继续使用错误响应，不伪造一个没有登记过的 alert_id。
 
 ### 8.3 Trace 状态定义
 
@@ -403,6 +416,7 @@ X-API-Key: 按Trace环境配置
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "RUNNING",
   "result": {
     "alert_id": "100002",
@@ -421,6 +435,7 @@ X-API-Key: 按Trace环境配置
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "SUCCESS",
   "result": {
     "alert_id": "100002",
@@ -441,6 +456,7 @@ X-API-Key: 按Trace环境配置
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "FAILED",
   "result": {
     "alert_id": "100002",
@@ -482,8 +498,48 @@ POST /traces/{task_id}/cancel
 - RUNNING 不接受额外并行恢复；SUCCESS 不因 resume 重跑。
 - CANCELLED 首版不自动恢复；需要重新调查时作为新的业务任务发起。不能清除取消标记后接纳旧 worker 的结果。
 - cancel 幂等；已经 SUCCESS 或 FAILED 的任务不改写成取消结果，返回明确的当前终态／冲突。
-- 动作受理后返回当前的新版状态，不能把旧的小写 resumable 混入新联调查询状态。
+- 动作受理后返回当前任务的完整快照：taskId、固定 type=2、当前 status 及 result，并携带同一快照的 X-Trace-Revision；不能把旧的小写 resumable 混入新联调查询状态。非成功 result 仅 alert_id 有值；若幂等重放时任务已成功，则返回已保存的完整报告。
 - 同 ID 显式恢复后的旧查询响应和旧 callback，按第 11 节版本规则处理。
+
+以下为失败任务恢复受理后的响应示例；后续状态以实际持久快照为准，并按第 11 节处理操作去重和版本：
+
+```json
+{
+  "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
+  "status": "RETRYING",
+  "result": {
+    "alert_id": "100002",
+    "report": null,
+    "verdict": null,
+    "verdict_reason": null,
+    "riskLevel": null,
+    "completeness": null,
+    "confidence": null
+  }
+}
+```
+
+以下为取消已受理的响应示例；取消生效后旧 worker 不得发布成功：
+
+```json
+{
+  "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
+  "status": "CANCELLED",
+  "result": {
+    "alert_id": "100002",
+    "report": null,
+    "verdict": null,
+    "verdict_reason": null,
+    "riskLevel": null,
+    "completeness": null,
+    "confidence": null
+  },
+  "errorCode": "TRACE_CANCELLED",
+  "errorMessage": "调查已取消。"
+}
+```
 
 ### 8.9 鉴权和健康检查
 
@@ -501,15 +557,15 @@ Content-Type: application/json
 鉴权：沿用现有 callback 签名方式
 ```
 
-保留已有顶层 `taskId`、`status`、`result`，以及原有错误场景使用的 `errorCode`、`errorMessage`。**本方案新增字段全部放入 `result.analysis_result`。**
+保留已有顶层 `taskId`、`status`、`result`，以及原有错误场景使用的 `errorCode`、`errorMessage`。**`type` 放在 callback 顶层，与 `taskId`、`status` 同层级；`result_version`、`investigation_status`、分类、关联和报告字段仍放在 `result.analysis_result`。**
 
 ```text
 taskId
+type
 status
 result
   ├─ alert_id
   └─ analysis_result
-       ├─ type
        ├─ result_version
        ├─ investigation_status
        ├─ tag、tag_reason
@@ -519,18 +575,23 @@ result
 
 注意两个不同边界：
 
-- Trace → 我方：`result` 直接装载 report、verdict 等，非成功时只保留 alert_id，其余结果字段为 null。
-- 我方 → ZEUS：保留原来的 `result.analysis_result` 层级。非成功调查消息仍需携带 type、版本及调查状态，以便 ZEUS 知道哪一个阶段发生了什么；业务结果字段为 null。
+- Trace → 我方：任务响应包含顶层 taskId、固定 type=2、status、result；`result` 直接装载 report、verdict 等，非成功时只保留 alert_id，其余结果字段为 null。
+- 我方 → ZEUS：顶层 `type` 标识阶段，保留原来的 `result.analysis_result` 业务结果层级。非成功调查消息仍需携带顶层 `type=2`，并在 `analysis_result` 中保留版本及调查状态；业务结果字段为 null。
 
-不能把 Trace 的整个 JSON 原样转发给 ZEUS，也不能把 type 加到 callback 顶层。
+AI 研判服务负责校验 Trace 顶层 `type=2`，将状态及结果适配为 ZEUS callback，并在 callback 顶层保持 `type=2`；不能把 Trace 的整个 JSON 原样转发给 ZEUS。Trace 不直接回调 ZEUS。
 
 ### 9.2 新增字段表
 
-下表路径均相对于 `result.analysis_result`。
+顶层字段：
 
 | 字段 | 类型 | 初判 type=1 | 调查 type=2 |
 |---|---|---|---|
 | `type` | integer | 新版固定 1 | 固定 2 |
+
+以下字段路径均相对于 `result.analysis_result`，不随 `type` 一起上移：
+
+| 字段 | 类型 | 初判 type=1 | 调查 type=2 |
+|---|---|---|---|
 | `result_version` | integer ≥1 | 本阶段消息版本 | 本阶段消息版本，与 type=1 独立计数 |
 | `investigation_status` | string | 通常 NOT_REQUESTED 或 QUEUED | QUEUED、RUNNING、RETRYING、SUCCESS、FAILURE、CANCELLED |
 | `same_event_alert_id` | string/null | 有充分依据时提供，否则 null | 首版无新增关联判断时为 null |
@@ -548,7 +609,7 @@ result
 
 ### 9.3 顶层 status 的含义
 
-**顶层 status 描述 type 指定的阶段，不是整条预警的全局状态。**
+**顶层 `status` 描述同层级 `type` 指定的阶段，不是整条预警的全局状态。**
 
 | callback type | status | 含义 |
 |---|---|---|
@@ -560,7 +621,7 @@ result
 
 保留现有 callback 的 `FAILURE` 拼写，不额外引入 `FAIL`。Trace 对外查询使用 `FAILED`，由我方转换成 callback 的 `FAILURE`。ZEUS 需要新增对 type=2 + RUNNING 的接收能力，不能让它进入初判失败分支。
 
-“沿用现有失败含义”不等于照搬旧版缺少 result 的失败信封。**新版初判失败也必须保留 result.alert_id、analysis_result.type=1、result_version 及 NOT_REQUESTED；业务分类和关联字段为 null。** 这样首次 callback 无论成功或失败，都能明确属于初判。完整失败示例见第 9.10 节。
+“沿用现有失败含义”不等于照搬旧版缺少 result 的失败信封。**新版初判失败也必须携带顶层 `type=1`，保留 `result.alert_id`，并在 `result.analysis_result` 中保留 `result_version` 及 `investigation_status=NOT_REQUESTED`；业务分类和关联字段为 null。** 这样首次 callback 无论成功或失败，都能明确属于初判。完整失败示例见第 9.10 节。
 
 ### 9.4 场景 A：初判完成，没有调用 Trace
 
@@ -569,11 +630,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 1,
   "status": "SUCCESS",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 1,
       "result_version": 1,
       "investigation_status": "NOT_REQUESTED",
       "alert_title": "待确认的账号登录",
@@ -595,11 +656,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 1,
   "status": "SUCCESS",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 1,
       "result_version": 1,
       "investigation_status": "QUEUED",
       "alert_title": "待确认的账号登录",
@@ -621,11 +682,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "RUNNING",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 2,
       "result_version": 1,
       "investigation_status": "RUNNING",
       "same_event_alert_id": null,
@@ -648,11 +709,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "SUCCESS",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 2,
       "result_version": 2,
       "investigation_status": "SUCCESS",
       "same_event_alert_id": null,
@@ -677,11 +738,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 2,
   "status": "FAILURE",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 2,
       "result_version": 2,
       "investigation_status": "FAILURE",
       "same_event_alert_id": null,
@@ -708,17 +769,18 @@ result
 | Trace 字段 | ZEUS callback 字段 | 转换规则 |
 |---|---|---|
 | taskId | taskId | 完全一致，禁止重生成 |
+| type（顶层） | type（顶层） | 校验 Trace 固定为数字 2，再由我方适配到调查 callback |
 | result.alert_id | result.alert_id | 与本地登记身份一致才接纳 |
-| status | status + analysis_result.investigation_status | 按第 10.1 节映射 |
-| result.verdict | analysis_result.tag | 四类合法值原义映射 |
-| result.verdict_reason | analysis_result.tag_reason | 保留证据依据，不另造结论 |
-| result.report | analysis_result.report | 保留 Markdown，展示时做正常内容安全处理 |
-| result.riskLevel | analysis_result.riskLevel | 原值透传，不从空值推断低风险 |
-| result.completeness | analysis_result.completeness | 数值校验后透传 |
-| result.confidence | analysis_result.confidence | 数值校验后透传，不称为分类准确率 |
+| status | status + result.analysis_result.investigation_status | 按第 10.1 节映射 |
+| result.verdict | result.analysis_result.tag | 四类合法值原义映射 |
+| result.verdict_reason | result.analysis_result.tag_reason | 保留证据依据，不另造结论 |
+| result.report | result.analysis_result.report | 保留 Markdown，展示时做正常内容安全处理 |
+| result.riskLevel | result.analysis_result.riskLevel | 原值透传，不从空值推断低风险 |
+| result.completeness | result.analysis_result.completeness | 数值校验后透传 |
+| result.confidence | result.analysis_result.confidence | 数值校验后透传，不称为分类准确率 |
 | errorCode / errorMessage | errorCode / errorMessage | 必要时转成稳定、可展示的我方错误码与描述 |
 
-`type=2` 和 `result_version` 由我方生成。首版 Trace 不提供 same_event 字段，我方不能仅凭其报告出现另一个预警 ID 就自动建立关联。
+Trace 任务响应与调查 callback 的顶层 `type` 均固定为数字 `2`；我方负责 callback 信封、状态和结果层级适配，并生成 `result.analysis_result.result_version`。调查状态仍位于 `result.analysis_result.investigation_status`。首版 Trace 不提供 same_event 字段，我方不能仅凭其报告出现另一个预警 ID 就自动建立关联。
 
 ### 9.10 初判本身失败的新版示例
 
@@ -727,11 +789,11 @@ result
 ```json
 {
   "taskId": "11111111-1111-4111-8111-111111111111",
+  "type": 1,
   "status": "FAILURE",
   "result": {
     "alert_id": "100002",
     "analysis_result": {
-      "type": 1,
       "result_version": 1,
       "investigation_status": "NOT_REQUESTED",
       "same_event_alert_id": null,
@@ -853,16 +915,18 @@ AI 初判：已完成，待核实                 原结果保留
 
 两个版本不要求数值相同。例如，Trace 内部状态变更较多，而我方只回调对页面有意义的状态。
 
-Trace 使用响应头是为了保留第 8 节的固定 JSON 结构。创建、查询、恢复、取消的成功响应均应返回当前版本；代理必须保留该响应头。状态、结果及版本必须来自同一持久快照，不能先读状态再读另一次更新后的版本。
+Trace 使用响应头承载状态版本，第 8 节四个任务接口的正常响应统一为 taskId/type/status/result。创建、查询、恢复、取消的正常任务响应均应返回当前 X-Trace-Revision；代理必须保留该响应头。固定 type=2、状态、结果及版本必须来自同一持久快照，不能先读状态再读另一次更新后的版本。
 
-我方接受 Trace 的**完整 GET 结果快照**时，在同一任务锁或事务内比较已接收版本：
+我方接受 Trace 的**完整任务快照**时，在同一任务锁或事务内比较已接收版本；四个任务接口均返回同一业务结构：
 
 - 更低版本：迟到响应，不更新。
 - 相同版本、相同内容：重复读取，不重复生成 callback。
 - 相同版本、不同内容：协议异常，记录并告警，不择一覆盖。
 - 更高版本：核验身份、状态与结构后更新，必要时生成新 callback。
 
-上述内容比较仅针对同一 GET 结果表示。POST 创建／resume／cancel 的响应主要确认操作受理，可能只有 taskId/status，不能拿它与 GET 的完整 result 做整包相等比较。操作响应中的版本可标记已经确认的版本下界，但不能标记“该版本完整结果已经接收”；后续同版本 GET 仍需正常接纳，不能因 POST 缺少 report 清空结果。
+本次升级后，POST 创建／resume／cancel 的 ACK 也包含完整 result，不能只返回 taskId/status；SUCCESS ACK 必须带已保存的正式结果。比较时规范化相同业务字段，不能因 HTTP 方法或 JSON 字段顺序不同误报内容冲突。同版本的操作响应与 GET 应代表相同任务快照，重复读取不得重复生成 callback。调用方若只将操作响应记作已确认版本下界、尚未接纳其完整业务内容，后续同版本 GET 仍需正常接纳；不得把“操作已确认”误作“该版本报告已保存”。
+
+已有 Trace 任务升级时，不能在原版本号下直接改变响应内容。独立 Trace 项目的升级约定为：首次启动将其服务数据库 schema 从 1 原子升级到 2，对已有快照一次性递增 revision，保留任务、报告、操作及派发记录，不重新创建调查；重复启动不再递增。升级前停止独立服务的全部 API 和 worker并备份，同步升级调用方；升级后重新查询当前版本再发起新操作。具体实现及回退方式以独立服务运行手册和其验收为准，本仓库不执行该数据库升级，也不支持据此认定 SOC 已完成新协议适配。
 
 新版成功响应缺少版本头或版本不可解析时，记录协议异常并重新查询；不能按本地时间或请求次数自造一个更大的 Trace 版本。GET 返回低于已确认操作版本的快照时，也按迟到响应忽略。
 
@@ -870,7 +934,7 @@ Trace 使用响应头是为了保留第 8 节的固定 JSON 结构。创建、�
 
 ### 11.2 ZEUS 接收规则
 
-ZEUS 在同一事务内校验身份、type、版本并保存阶段结果及幂等记录。接收键至少为租户边界内的 `(taskId,type,result_version)`。
+ZEUS 在同一事务内校验身份、顶层 `type` 及 `result.analysis_result.result_version`，并保存阶段结果和幂等记录。接收键至少为租户边界内的 `(taskId,type,result_version)`，其中 `taskId` 和 `type` 来自 callback 顶层，版本来自 `analysis_result`。
 
 | 收到的版本 | 处理 | 是否执行阶段副作用 |
 |---|---|---|
@@ -881,7 +945,7 @@ ZEUS 在同一事务内校验身份、type、版本并保存阶段结果及幂�
 
 内容比较使用约定的规范化业务 JSON，避免字段顺序或签名时间戳影响。**网络补投必须沿用原版本和原业务内容，不能为每次 HTTP 重试递增版本。**
 
-新协议 type=2 必须携带版本。旧版 type=1 无版本的处理单独兼容，不允许无版本旧消息覆盖已经建立的新协议状态。
+新协议顶层 `type=2` 必须携带 `result.analysis_result.result_version`。旧版初判缺省顶层 `type` 或没有版本时单独兼容，不允许无版本旧消息覆盖已经建立的新协议状态。嵌套 `type` 不作为阶段来源；仅在 `analysis_result` 中传 `type`，或顶层与嵌套同时传 `type`，均按协议异常处理，不能误入缺省初判兼容分支。
 
 ### 11.3 同 ID 显式重试示例
 
@@ -1109,7 +1173,7 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 
 ### 15.1 ZEUS 负责
 
-- callback 解析 type，新增 type=2 的 RUNNING／SUCCESS／FAILURE 分支。
+- callback 从顶层解析 `type`，新增 type=2 的 RUNNING／SUCCESS／FAILURE 分支；消息版本及调查状态仍从 `result.analysis_result` 读取。
 - 阶段状态、消息版本和去重记录分开保存；支持类型缺省的旧版初判。
 - 展示初判、调查状态、报告、分类依据及差异；保护人工结果。
 - 保留同事件关联建议，校验主预警及承接状态；防环和重复转交。
@@ -1124,7 +1188,7 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 - 实现按需调查判断、预算、并发与去重；生成明确的问题清单。
 - 使用现有公共 taskId 创建 Trace 任务，保存输入身份和快照。
 - 独立后台跟踪 Trace，映射状态和结果，处理版本及晚到响应。
-- 通过同一个 ZEUS callback 通道发送两类消息，保存可靠待投递记录。
+- 通过同一个 ZEUS callback 通道发送两类消息，在顶层生成 `type=1/2`；分类、关联、报告、版本及调查状态保留在 `result.analysis_result`，保存可靠待投递记录。
 - 提供面向 ZEUS 的调查重试／取消／补发管理能力，落实权限。
 - type=2 不重新调用原初判和实际处置流程。
 
@@ -1135,7 +1199,7 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 | `service/routers/workflows.py`、`service/io_models.py` | 现有任务入口及输入模型；保留现有任务 ID 返回关系，不能凭空要求 ZEUS 另传一个 Trace ID |
 | `my_workflows/zeus/flows/alert_schema.py` | JudgeAnalysisRes 的 model_dump 手工组装 analysis_result；新增模型字段不等于已输出，正常及跳过分支都需检查 |
 | `tasks/task.py` | 正常结果包装与队列过期返回；有绕过上述 model_dump 的直接字典分支，也要兼容 |
-| `tasks/task_util.py` | callback 外壳、签名、成功和失败通知；现有代码不能替代本方案的持久补投和分阶段状态 |
+| `tasks/task_util.py` | callback 外壳、签名、成功和失败通知；在此类外壳组装中输出顶层 type，不能仅给 analysis_result 增加 type；现有代码不能替代本方案的持久补投和分阶段状态 |
 | `model/db/orm_models.py`、`model/db/schemas.py` | 现有单任务记录；增加调查时不能只反复覆盖一个总状态／结果 |
 | `model/db/crud/workflow_task.py` | 任务身份和持久记录的现有落点；复用已有公共任务身份 |
 
@@ -1144,6 +1208,7 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 ### 15.3 Trace Agent 负责
 
 - POST /traces 接收上游 task_id，按同 ID、同内容幂等创建。
+- 创建、查询、恢复、取消均返回 taskId/type/status/result，顶层 type 固定为数字 2；ACK 同样返回固定结果对象，SUCCESS 重放返回已保存报告。
 - 持久保存 alert_id，GET 中始终返回，不从模型文本提取。
 - 将问题清单接入调查上下文；保持输入来源清晰。
 - 调整报告提示、抽取、校验及持久输出，使 verdict 为统一四类子集，并提供 verdict_reason。
@@ -1152,7 +1217,19 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 - 增加持久版本响应头及操作幂等，防旧 worker 覆盖新尝试。
 - 维持现有调查工具边界，不执行我方初判中的处置动作，不直接对接 ZEUS。
 
-当前源码落点主要为 `TraceAgent/app/api/routes.py`、`TraceAgent/app/tasks/creation.py`、`TraceAgent/app/worker/jobs.py`，以及报告生成、抽取和校验对应模块。不能只改路由返回值而遗漏状态持久化、自动恢复耗尽和报告校验。
+以下源码路径相对于独立 Trace 项目根目录，不是本 SOC 仓库的文件路径：
+
+| 文件 | Trace 侧职责 |
+|---|---|
+| `trace_agent/contracts.py` | 创建、查询、恢复、取消及健康检查的字段、状态和结果校验 |
+| `trace_agent/service.py` | 五个 HTTP 接口、鉴权、请求校验及持久版本响应头 |
+| `trace_agent/engine.py`、`trace_agent/implementation.py` | TraceEngine 接口与真实引擎入口 `trace_agent.implementation:create_engine` |
+| `trace_agent/store.py` | 任务、结果、状态版本、操作幂等及执行资格的持久管理 |
+| `trace_agent/worker.py` | worker 执行、有限重试、取消及恢复后的旧执行保护 |
+| `trace_agent/investigation.py`、`trace_agent/reporting.py` | 复用调查逻辑、问题清单接入、报告生成及正式结果抽取 |
+| `trace_agent/health.py` | 模型、日志工具与 worker 就绪能力检查 |
+
+不能只改路由返回值而遗漏状态持久化、自动恢复耗尽和报告校验。上述模块返回 Trace 自身固定 `type=2` 的任务快照，不负责组装或发送 ZEUS callback；AI 研判服务校验后适配 callback 顶层 type 和嵌套业务结果。
 
 ### 15.4 接入范围
 
@@ -1181,19 +1258,23 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 
 | 编号 | 输入／操作 | 预期 |
 |---|---|---|
-| C01 | 新版第一次 callback | result.analysis_result.type 明确为数字 1 |
+| C01 | 新版初判 callback | 顶层 type 明确为数字 1，与 taskId/status 同层级；analysis_result 中无 type |
 | C02 | 旧版 callback 缺省 type | 原初判流程继续；不自动推断 tag 或关联 |
 | C03 | type 为未约定值 | 拒绝协议输入，不默认按初判执行 |
 | C04 | 三方 taskId 跟踪 | 整个业务任务相同，不产生对外 Trace 专属 ID |
 | C05 | Trace 返回错误 alert_id／taskId | 拒绝写入，不串到其他预警 |
-| C06 | 非成功 Trace 查询 | result 为对象，只有 alert_id 非空，其余结果字段为 null |
+| C06 | 非成功 Trace 创建／查询／恢复／取消 | 顶层包含 taskId/type/status/result，type 为数字 2；result 为对象，只有 alert_id 非空，其余结果字段为 null |
 | C07 | SUCCESS 返回非法 verdict／空理由 | 不生成正常 type=2 SUCCESS |
 | C08 | 理由 1000／1001 字符 | 前者合法，后者需修正／拒绝，不静默截断 |
 | C09 | 同 taskId 相同输入重复创建 | 复用原任务，派发次数不增加 |
 | C10 | 同 taskId 改告警或调查问题 | 409，不覆盖原输入 |
 | C11 | task_id 含路径跳转字符 | 创建拒绝，不形成危险路径 |
 | C12 | completeness/confidence 越界 | 不按合法成功结果接纳 |
-| C13 | 新版初判执行失败 | 仍显式返回 type=1、绑定 alert_id；不调用 Trace，不伪造 tag |
+| C13 | 新版初判执行失败 | 仍显式返回顶层 type=1、绑定 alert_id；版本及 NOT_REQUESTED 留在 analysis_result；不调用 Trace，不伪造 tag |
+| C14 | 仅嵌套 type，或顶层与嵌套同时传 type | 拒绝协议输入，不按缺省初判兼容；result_version/investigation_status 仍只读取 analysis_result |
+| C15 | 新版调查进度、成功、失败及取消 callback | 顶层 type 明确为数字 2；版本及调查状态保留 analysis_result；非成功业务结果为 null |
+| C16 | Trace 顶层 type 缺省、字符串或不为 2 | 视为协议异常，不将其当旧版初判兼容或合法调查结果 |
+| C17 | 已 SUCCESS 的 Trace 任务幂等创建或操作重放 | 返回 type=2、SUCCESS 及已保存的完整正式结果，不重跑调查，不返回 SUCCESS 空结果 |
 
 ### 16.3 状态、恢复与投递
 
@@ -1215,7 +1296,7 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 | R14 | 超时关闭接纳后才返回成功 | 归档迟到结果，不自动覆盖已公布的超时状态 |
 | R15 | 旧 taskId 结果迟到到达同一预警 | 更新旧任务历史，不覆盖当前新任务视图 |
 | R16 | 第一次 GET 已经 SUCCESS，未观察到 RUNNING | 直接保存成功，不要求补齐中间进度 |
-| R17 | 创建 ACK 与完整 GET 具有相同 Trace 版本 | 正常接纳 GET，不因响应结构不同误报内容冲突 |
+| R17 | 创建／恢复／取消 ACK 与 GET 具有相同 Trace 版本 | 四字段业务快照一致；按是否已保存完整内容正常接纳或去重，不重复 callback，不因 HTTP 方法误报冲突 |
 | R18 | 旧 resume 操作在下一次失败后重发 | 去重记录仍有效，不产生新的执行尝试 |
 
 ### 16.4 人工处理与同事件
@@ -1240,17 +1321,17 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 **业务要求已确认，不需要重新讨论：**
 
 - 初判立即回填、Trace 后台按需执行。
-- 第一次 callback type=1，调查 type=2；三方共用 taskId。
+- 第一次 callback 顶层 type=1，调查顶层 type=2，与 taskId/status 同层级；三方共用 taskId。
 - ZEUS 只与我方交互，Trace 不直接回调 ZEUS。
 - 统一四类分类含义，人工结果和实际处理记录独立保护。
-- 新 callback 字段在 result.analysis_result。
+- Trace 四个任务接口均使用 taskId/type/status/result，type 固定为数字 2，ACK 同样携带 result；callback 的 type 位于顶层，result_version、investigation_status、分类、关联及报告字段位于 result.analysis_result。
 
 **为落实上述要求，本稿提出的技术约定需三方确认并开发：**
 
 | 项目 | 本稿建议 | 确认方 |
 |---|---|---|
 | 调查进度字段 | investigation_status 及第 10.1 节映射 | 三方 |
-| callback 消息版本 | analysis_result.result_version，按 taskId + type 递增 | 我方、ZEUS |
+| callback 消息版本 | result.analysis_result.result_version，按顶层 taskId + type 递增 | 我方、ZEUS |
 | Trace 状态版本 | X-Trace-Revision，跨恢复单调递增 | 我方、Trace |
 | 恢复／取消操作保护 | 稳定操作标识 + 预期版本，防重与防旧 worker | 我方、Trace |
 | 分类理由 | Trace 新增 verdict_reason，映射 tag_reason | 我方、Trace |
@@ -1266,8 +1347,8 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 
 ### 17.2 建议上线顺序
 
-1. **ZEUS 先兼容接收。** 能区分 type，保存调查结果，处理 RUNNING 和版本；旧 type 缺省结果仍正常。
-2. **Trace 完成对接契约。** task_id、身份、状态、固定结果、理由及恢复幂等经过契约测试。
+1. **ZEUS 先兼容接收。** 能从顶层区分 type，保存调查结果，从 analysis_result 读取调查状态和版本；既有未传 type 的旧版初判仍正常。
+2. **Trace 与我方同步升级任务线协议。** 创建／查询／恢复／取消均验证 taskId/type/status/result、固定 type=2、ACK 完整结果及 X-Trace-Revision；身份、状态、理由和恢复幂等经过契约测试，再切换调用方。
 3. **我方部署适配与持久调度。** 自动调查开关默认关闭，初判保持现有可用路径。
 4. **使用可控测试任务联调。** 覆盖第 16 节，尤其人工操作、回调乱序、网络重试和恢复。
 5. **经环境授权开启有限调查。** 先采用小规模抽样和受控并发，确认不会拖慢初判。
@@ -1289,6 +1370,8 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 - [TraceAgent-20261103.zip](TraceAgent-20261103.zip)：现有 Trace 创建、查询、状态、恢复及报告链路。
 - [sec_know_model.zip](../sec_know_model.zip)：当前生产研判入口、alert_schema、任务记录、callback 与处置调用路径。
 - 用户提供的 ZEUS callback 新增字段说明：same_event_alert_id、same_event_reason、tag、tag_reason 及同事件重复转交规则。
+- 同事最新确认的 callback 字段位置：type 提到与 taskId、status 同层级；result_version 和 investigation_status 仍在 result.analysis_result。
+- 用户确认的 Trace 任务线协议升级：创建、查询、恢复、取消均增加顶层固定 type=2，统一返回 taskId/type/status/result，ACK 也包含固定结果对象。
 
 本稿核对的生产包 SHA-256 为：
 
@@ -1307,7 +1390,9 @@ type=2 → 只更新调查阶段、保存报告、发送必要通知
 | verdict 没有配套理由字段 | 建议 verdict_reason，直接支持 ZEUS tag_reason |
 | 内部 resumable 与自动恢复是否耗尽未充分区分 | 有自动恢复安排才 RETRYING，耗尽明确 FAILED |
 | 同 taskId 恢复后的乱序消息未闭合 | 持久版本、操作幂等及旧执行资格校验 |
-| callback 只有原任务总状态 | 按 type 区分初判与调查，投递状态另外维护 |
+| callback 只有原任务总状态 | 按顶层 type 区分初判与调查，版本及调查状态保留在 result.analysis_result，投递状态另外维护 |
+| 早期草案把 type 放入 analysis_result | 按同事最新约定调整为 callback 顶层，与 taskId/status 同层级；不同时保留两处 type |
+| 原 Trace 创建／操作 ACK 只有 taskId/status | 双方线协议同步升级为 taskId/type/status/result，type 固定为数字 2；SUCCESS 重放携带正式结果 |
 | 调查结束时人工可能已经完成处置 | 回填时重新保护人工结果和当前业务状态，不重放执行链 |
 | evidence_gaps 来源写成特定 Runtime 内部路径 | 统一为适配层产出的问题清单，当前生产包单独适配 |
 

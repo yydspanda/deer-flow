@@ -6,9 +6,10 @@ from copy import deepcopy
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from trace_agent.contracts import extract_alert_id, normalize_evidence_gaps, validate_task_id
 
 from soc_agent.contracts import AnalysisRun, SocCaseOutcomeView
+
+from .contracts import extract_alert_id, normalize_evidence_gaps, validate_task_id
 
 
 class TraceHandoffError(ValueError):

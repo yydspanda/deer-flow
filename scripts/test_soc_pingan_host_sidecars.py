@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import io
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+import scripts.soc_pingan_host_sidecars as sidecars
 from scripts.soc_pingan_host_sidecars import (
     HostDevSidecarError,
     HostDevSidecarSpec,
@@ -35,6 +38,55 @@ def test_pingan_sidecar_specs_own_4001_8090_and_worker(tmp_path: Path) -> None:
     assert specs[2].health_url is None
     assert specs[2].readiness_env_var == "SOC_PINGAN_LEGACY_WORKER_READY_FILE"
     assert all(str(tmp_path) in item.command[1] for item in specs)
+
+
+@pytest.mark.parametrize(
+    "body", [b'{"status":"degraded"}', b"invalid-json", b"[]", b"{}"]
+)
+def test_sidecar_health_requires_configured_status(
+    monkeypatch: pytest.MonkeyPatch, body: bytes
+) -> None:
+    spec = HostDevSidecarSpec(
+        name="health-test",
+        command=("python", "health_service.py"),
+        process_marker="health_service.py",
+        health_url="http://127.0.0.1:4001/health",
+        expected_health_status="ok",
+        startup_timeout_seconds=1,
+    )
+    ticks = iter([0.0, 0.0, 2.0])
+    monkeypatch.setattr(sidecars.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(sidecars.time, "sleep", lambda _: None)
+    response = io.BytesIO(body)
+    response.status = 200
+    monkeypatch.setattr(
+        sidecars.urllib.request, "urlopen", lambda *_args, **_kwargs: response
+    )
+
+    with pytest.raises(HostDevSidecarError, match="did not become healthy"):
+        sidecars._wait_until_ready(spec, process=SimpleNamespace(poll=lambda: None))
+
+
+@pytest.mark.parametrize(
+    "expected_status, body", [(None, b"legacy health"), ("ok", b'{"status":"ok"}')]
+)
+def test_sidecar_health_accepts_existing_http_probe_and_explicit_status(
+    monkeypatch: pytest.MonkeyPatch, expected_status: str | None, body: bytes
+) -> None:
+    spec = HostDevSidecarSpec(
+        name="health-test",
+        command=("python", "health_service.py"),
+        process_marker="health_service.py",
+        health_url="http://127.0.0.1:4001/health",
+        expected_health_status=expected_status,
+    )
+    response = io.BytesIO(body)
+    response.status = 200
+    monkeypatch.setattr(
+        sidecars.urllib.request, "urlopen", lambda *_args, **_kwargs: response
+    )
+
+    sidecars._wait_until_ready(spec, process=SimpleNamespace(poll=lambda: None))
 
 
 def test_sidecar_process_has_pid_status_and_bounded_stop(tmp_path: Path) -> None:
