@@ -2150,6 +2150,19 @@ PingAn raw field aliases to generic Runtime or grants disposition/action authori
 人工提炼标明来源告警，自动提炼标明同类样本来源。两者审核并开放使用后均按适用条件服务新告警，
 不因提炼来源推断适用范围宽窄，也不把同一候选的两个页面入口解释为两个审核任务。
 
+#### Colleague Reading Export / 经验阅读分享
+
+`scripts/soc_memory_share_export.py` provides a standalone read-only projection for
+colleague review. Inventory identifies experiments/generations and distinguishes
+candidates from confirmed records; exports require explicit scope. It preserves full
+reviewed business lessons, applicability and invalidation boundaries, with allowlisted
+provenance and creation-time cohort statistics. Saved confidence and current stored
+core-component counts only guide manual selection, not calibrated quality or retrieval
+authority. SQLite is read in one bounded snapshot; no models, migrations or source writes
+run. Private CSV/JSON/Markdown artifacts are not an import or activation bundle. See the
+[operator guide](../../docs/soc-memory-sharing.md). The Mac inventory and initial
+selection have been checked; the full internal sharing export remains pending.
+
 #### Governed Memory Revision / 受治理记忆修订
 
 确认 Memory 永远不能在数据库或页面中原地覆盖。产品提供两种进入同一个版本化修订服务的入口：运营

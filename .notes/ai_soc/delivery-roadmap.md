@@ -253,6 +253,7 @@ PI-03 仿真产品轨已完成 A/B/C。每个切片都先用明确的 `simulatio
 | `PI-03D` | Tenant knowledge promotion / 租户知识治理升级 | **Closed / superseded**: 未建设通用 candidate promotion 系统；已按明确业务决策使用独立、默认关闭的 PingAn software-path tenant policy，catalog/MCP 本身继续 investigation-only | 不把目录更新自动升级为权威知识；若未来第二类 catalog 需要 decision impact，重新立项而不是复活旧 promotion 草案 |
 | `PI-03E` | Semantic normalization and adaptation quality / 语义核对与适配质量 | **In progress 2026-09-16**: [常规模型核对与按需质量检查](architecture/normalization-assistance-design.md)及 [Memory 范围整改](architecture/memory-reuse-scope-remediation.md)；新 apply Run 使用 Profile 9 / features v7，稳定检测投影、完整覆盖判断、细分审核及范围生命周期已通过本机结构回归，旧 Profile 7/8 冻结。真实抽取/匹配质量与用户完整闭环仍待验收 | 启用后每条有效输入常规核对，不以代码异常门控。新增未覆盖行为进入参考研判；更具体的已审核范围优先。同类候选实体按需分页，不自动迁移/审核 Memory。质量按需检查；仍禁止 Runtime 自修改和自动发布映射 |
 | `PI-03F` | Governed memory candidate source completion / 记忆候选来源收口 | **Done**: F1 已完成 CLI/TUI 显式采纳；F2 已完成 authenticated Gateway/Web server-side message resolution；F3 已完成默认关闭的 Kafka/batch typed observation、固定窗口聚合、5/5 双门槛、冻结候选和只读 replay | 禁止逐告警、逐 finding、模型自说自话地写 candidate；所有来源带 typed provenance/idempotency/scope，保持 `pending_review`，confirmed/retrieval 仍需人工治理；重复出现不等于真假、授权、影响或处置结论 |
+| `PI-03J` | Reviewed Memory sharing / 已审核经验挑选与分享 | **Local tool ready / Internal selection pending 2026-11-23**: 用户Mac概览已确认同一实验/代次下272条confirmed经验；首份内网导出显示146条合格、按上限导出30条。全量分享命令按原清单中的146个ID读取详情 | 新工具23项、与既有取证工具合并70项离线回归通过；独立命令另通过正常、零入选、数量漂移三项合成库验证。标准库运行，不改源库、不调用模型、不自动导入或启用。完整边界与未知统计保留，核心成分/置信度不冒充准确率；146条分享包待内网执行 |
 
 ### 6.3 PI-04 Decomposition / 运营效能工作包
 

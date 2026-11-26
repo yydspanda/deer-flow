@@ -6,6 +6,11 @@ the Memory sections of `.notes/ai_soc/soc-agent-solution.md` before changing it.
 
 ## Lifecycle
 
+- Read-only colleague exports use `scripts/soc_memory_share_export.py`; see
+  `docs/soc-memory-sharing.md`. Scope must name the experiment/generation or source
+  round, never a guessed ordinal. Exported behavior counts and cohort consistency are
+  review aids, not calibrated correctness or new applicability/activation authority.
+  Keep full business-lesson boundaries and distinguish confirmed from retrieval-active.
 - A Runtime run may create an admitted candidate or Pattern observation, never a
   confirmed Memory automatically. Replays and duplicate source events must be
   idempotent; ordinary low-value alerts must not create one Memory each.

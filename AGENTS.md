@@ -1,17 +1,17 @@
 # AGENTS.md
 
-`CLAUDE.md` imports this guide. Module guides:
+`CLAUDE.md` imports this guide. Module details:
+[backend](backend/AGENTS.md) · [frontend](frontend/AGENTS.md).
 
-- **[backend/AGENTS.md](backend/AGENTS.md)** — backend depth: harness/app split, agent &
-  middleware chain, sandbox, MCP, skills, memory, IM channels, persistence/migrations,
-  config system, test layout.
-- **[frontend/AGENTS.md](frontend/AGENTS.md)** — frontend depth: Next.js App Router layout,
-  thread/streaming data flow, code style, commands.
+## 给用户提供文件和命令
 
-## What is DeerFlow
+- 文件路径放在独立 `text` 块，每行一个纯路径，不用链接；仓库文件用根目录相对路径，内网 Mac 路径另标。
+- 命令放在 `bash` 块，可直接粘贴，含所需 `cd`，不带提示符或 shebang；已有脚本给调用命令。
 
-DeerFlow combines LangGraph and Next.js with thread-isolated sandbox execution,
-memory, subagents and extensible tools. IM channels connect through the Gateway.
+## DeerFlow
+
+LangGraph + Next.js; per-thread sandboxes, memory, subagents and extensible tools.
+IM channels connect through Gateway.
 
 ## Service Topology
 

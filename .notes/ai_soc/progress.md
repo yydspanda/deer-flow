@@ -2,11 +2,12 @@
 > 本文件只保存当前执行指针和近期完成记录。完整历史按月份归档；聊天记录、方案正文和能力总表不再进入本文件。
 ## Current Pointer / 当前指针
 - **Current Stage:** `PI`
-- **In Progress Task:** `PI-01`
-- **Current Objective:** `PI-01J`内置TraceAgent清理已完成：SOC消费方改用自有协议模型，移除内置服务、workspace、Mock与启动入口，独立Trace项目未改动。保留的HTTP消费方与记录/UI草稿默认关闭，不宣称已完成新版协议或生产对接。
-- **Next Gate:** `PI-01H / D12-B`真实内网集成验收及经验质量门禁继续保持未关闭。后续外部Trace的新版HTTP协议适配、联调与ZEUS分阶段回填待用户重新安排；不再迁入真实Trace引擎。
+- **In Progress Task:** `PI-03J`
+- **Current Objective:** 内网经验挑选/分享工具已准备：先核对实验与学习代次，再按已审核状态、保存的核心行为和一致性指标导出清单与完整经验边界；不改源库、不调用模型、不自动导入或启用经验。
+- **Current Evidence:** 新工具23项、与既有只读取证工具合并70项合成回归通过；标准库CLI、Ruff、手册命令语法及进度检查通过。用户于2026-11-23回传Mac概览：实验`EXP-QUICK-69d0fc4f6160f32714e627345d10aab9`、代次`ROUND-LEARN-97D1CE7D426993E8D5300BF9`下272条confirmed经验、349条候选。固定范围的独立复制命令已通过272条筛选、零入选、数量漂移拒绝三项临时合成库验证及源码/产物哈希核对；源库未改。交付指引归档后，全仓指南检查通过（0错误；既有软阈值提示保留）；用户回传的Mac导出汇总显示272条中146条合格，首次按上限导出30条。全部146条分享命令以此次概览的合格ID为准，在临时库核对了三种格式及同数量换ID的情况。
+- **Next Gate:** 在Mac运行全量分享命令，从原清单读回146条合格经验并生成同事阅读用ZIP；此次全量导出待内网执行。`PI-01H / D12-B`及其他真实内网门禁保持开放，外部Trace后续对接仍待安排。
 - **Roadmap:** [`delivery-roadmap.md`](delivery-roadmap.md)
-- **Last Updated:** `2026-11-10`
+- **Last Updated:** `2026-11-26`
 ## Current Constraints / 当前约束
 | Boundary | Current fact |
 |---|---|

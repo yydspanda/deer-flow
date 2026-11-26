@@ -24,6 +24,8 @@ https://github.com/user-attachments/assets/a8bcadc4-e040-4cf2-8fda-dd768b999c18
 > are removed. The [integration guide](docs/soc-trace-agent-development.md) describes
 > retained SOC HTTP consumer work, which still requires external protocol adaptation
 > and validation. Automatic dispatch remains default-off.
+> Reviewed SOC Memory can be [selected and exported for colleague review](docs/soc-memory-sharing.md)
+> with a read-only standalone tool; sharing does not import or activate records elsewhere.
 > This fork's SOC branch adds a governed `soc-triage` profile and ReviewQueue workspace. Opening Lead
 > Agent chat from a queue binds that chat thread to one queue item; every turn receives a fresh,
 > server-built bounded investigation context. The model cannot switch the binding, approve actions,
@@ -4416,6 +4418,8 @@ See [backend/docs/TUI.md](backend/docs/TUI.md) for the full guide.
 - [Configuration Guide](backend/docs/CONFIGURATION.md) - Setup and configuration instructions
 - [Architecture Overview](backend/CLAUDE.md) - Technical architecture details
 - [Backend Architecture](backend/README.md) - Backend architecture and API reference
+- Legacy sec ↔ Trace callback correction (local-only: `validation/trace_agent/implementation/step11_callback_contract/README.md`) - Offline intranet update; keeps question planning internal and restores the agreed ZEUS result fields
+- Legacy sec MySQL release (local-only: `validation/trace_agent/implementation/step12_mysql_release/README.md`) - Platform SQL and compatible ORM/adapters for new tasks; preserves historical data in the old database
 
 ## ⚠️ Security Notice
 
@@ -4537,6 +4541,88 @@ After a Gateway restart, sign in and select **Recover workflow** to recover a co
 reported separately from uncertain admission. Accepted launches retain their request
 identity across inspection refresh failures, with a separate inspection retry action. A runnable example, installation steps
 and QuickJS source-build prerequisites for other Python/CPU combinations are included.
+
+Legacy sec STG operators can use the isolated
+startup-check update (local-only: `validation/trace_agent/implementation/step16_startup_check/README.md`)
+to replace the obsolete deployment task-injection test with bounded, read-only Web
+readiness checks and container memory diagnostics. This delivery is separate from
+DeerFlow startup and does not establish end-to-end business readiness.
+
+The legacy-sec executeType admission update (local-only: `validation/trace_agent/implementation/step17_execute_type_gate/README.md`)
+allows only raw `executeType=0` tasks into new Trace selection. Other values produce
+`NOT_REQUESTED` while preserving the initial analysis. Automatic and manual paths
+share the gate; existing investigation history is retained. The offline package is
+separate from DeerFlow core and requires deployment to take effect.
+
+The legacy-sec initial-alert model update (local-only: `validation/trace_agent/implementation/step18_stg_alert_model/README.md`)
+routes STG alerts to `Qwen38_27B` and PRD/LOCAL alerts to `Pub_DeepSeek_V4_Flash`,
+including priority-zero tasks. It converts old STG model names before worker
+admission while sharing the existing queue and concurrency limit. The offline
+Mac DEV script updates four sources; all API and initial workers must load the
+update. Queued message history and completed results remain unchanged.
+
+Legacy-sec STG testing can use the temporary Trace sampling scripts (local-only: `validation/trace_agent/implementation/step19_stg_sampling/README.md`)
+to set the source policy to 100% and later restore its prior percentage. Both
+changes require STG redeployment; eligibility, daily limits, concurrency limits
+and existing investigation decisions remain in force.
+
+The legacy-sec ZEUS callback ACK update (local-only: `validation/trace_agent/implementation/step20_zeus_ack_codes/README.md`)
+accepts integer success codes `0` and `200` with the exact message `成功`, while
+requiring `processed=true` and the matching alert ID. Its offline Mac DEV script
+updates only the sender. After deployment, explicitly retry blocked deliveries
+to resume existing messages in order without rerunning the investigation.
+
+The legacy-sec sender diagnostics update (local-only: `validation/trace_agent/implementation/step21_sender_diagnostics/README.md`)
+records original database error codes/messages and traceback frames when a callback
+tick fails, without adding SQLAlchemy bound parameters to logs. The single-file
+offline update preserves scheduling and delivery behavior; reload communication
+workers after deployment and use the next failure to identify the database cause.
+
+The legacy-sec ZEUS callback sender recovery update (local-only: `validation/trace_agent/implementation/step22_zeus_sender_recovery/README.md`)
+lets queued callbacks proceed when a workflow backfill query runs out of sort
+memory. It selects candidate IDs before loading large results and sends each
+task's messages in version order. The release note also documents how the
+workflow ORM maps `status` to MySQL's `record_status`.
+
+The ZEUS callback throughput update (local-only: `validation/trace_agent/implementation/step23_zeus_sender_throughput/README.md`)
+lets each scheduled sender tick deliver up to 500 due messages. It checks the
+time budget between messages and records each ACK before claiming the next one.
+
+The fresh-alert ZEUS delivery update (local-only: `validation/trace_agent/implementation/step24_zeus_fresh_delivery/README.md`)
+posts each new alert’s initial result from the completion hook. After ZEUS
+acknowledges that initial result, sec forwards Trace updates for the same task
+in version order as they arrive. A shared first-start timestamp excludes
+historical workflows. The database records each attempt and its ACK.
+
+The completion and history update (local-only: `validation/trace_agent/implementation/step25_zeus_delivery/README.md`)
+sends results when workflows finish regardless of arrival time. Operators can
+preview or drain recorded historical callbacks, retaining per-task ACK order
+and a separate count of outcomes that require reconciliation.
+
+The legacy action/classification update (local-only: `validation/trace_agent/implementation/step27_action_verdict/README.md`)
+preserves the original assessment action and constrains its added classification.
+It also aligns new Trace callback recommendations with successful investigation
+results, preserving original evidence and disposition history. A self-contained
+Mac update runs offline regressions before replacing four reviewed source files.
+
+The earlier legacy same-event association update (local-only: `validation/trace_agent/implementation/step28_same_event_association/README.md`)
+uses supplied related-alert evidence in the existing assessment request to propose
+a same-event alert ID and reason. It validates evidence references and preserves
+the pair through Trace callbacks. ZEUS retains responsibility for validating the
+relationship and preventing duplicate handoff; that live integration remains pending.
+
+The history-based closure update (local-only: `validation/trace_agent/implementation/step29_history_closure/README.md`)
+supersedes that candidate source with completed workflow tasks from the database.
+It reuses the initial assessment request to identify homogeneous events across
+different hosts or accounts, resolves prior associations to a transfer root,
+and closes a matching new handoff before its initial callback. Seven extracted
+columns and two indexes require the existing DB approval/release process;
+source installation never changes a target database. Explicit historical
+backfill preserves original results, and Trace callbacks remain independent.
+Its release-path correction (local-only: `validation/trace_agent/implementation/step30_db_release_registration/README.md`)
+registers the fixed `_0002_zeus_socdata.sql` directly in the existing MySQL
+release manifest and packages that path. Mac DEV SQLite remains local setup,
+outside the STG/PRD database approval workflow.
 
 ## License
 

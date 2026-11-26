@@ -75,6 +75,16 @@ Memory. Export governance fields and source links, never logs, prose or secrets;
 post-freeze updates leave history unknown. Hash actual selector definitions without
 executing/reimplementing policy. Commands and evidence limits live in the report guide.
 
+`soc_memory_share_export.py` is a separate, read-only colleague-sharing projection.
+It exports allowlisted reviewed business lessons and their full applicability/boundaries,
+not raw logs, arbitrary metadata or the operational database. Require explicit
+experiment/generation or source-round scope (or an explicit all-scopes choice), use a
+single bounded read transaction, and write only private new output artifacts afterwards.
+Confidence and stored core-component counts are labeled review aids, not measured
+accuracy or automatic-import authority. Keep inactive confirmed records distinct from
+active retrieval, escape CSV formulas, publish the hash manifest last, and test only
+temporary synthetic stores. The operator procedure is `docs/soc-memory-sharing.md`.
+
 Host `reset-dev-data` is an explicit, DEV-only offline operation, never part of
 ordinary install/start/resume. Default is read-only preview; `--confirm RESET-SOC-DEV`
 archives only `soc_agent_dev.db` and its SQLite sidecars with a hash manifest before

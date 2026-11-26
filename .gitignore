@@ -102,6 +102,14 @@ validation/rule_refine/*.csv
 validation/rule_refine/audit-*/
 validation/security-log-analysis-fixed-20261021.zip
 validation/security-log-analysis.zip
-validation/trace_agent/Trace-Agent-SOC-Runtime-对接技术方案.md
-validation/trace_agent/Trace-Agent-SOC-Runtime-对接速览.html
-validation/trace_agent/TraceAgent-20261103.zip
+validation/trace_agent
+validation/sec_know_model.old.2.zip
+validation/sec_know_model.old.3.zip
+validation/sec_know_model.old.4.zip
+validation/sec_know_model.old.5.zip
+validation/sec_know_model.old.6.zip
+
+# Local runtime metadata and private validation inputs.
+.extensions_config.json.skills-cache-reset.json
+validation/newdata.zip
+validation/47a250c89063a0d05602a52bc492f1b3.jpg

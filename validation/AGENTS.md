@@ -37,58 +37,23 @@ sensitive, gitignored evidence and must never become application imports.
 
 ## Canonical Workflows
 
-- `compact_zeus/audits/memory_scope_coverage.py` reads frozen successful apply runs
-  through SQLite `mode=ro` and compares the historical/current PingAn projections.
-  Its reference scope is synthetic, not an approved Memory. It never submits alerts,
-  invokes models, or changes operational records; matching structure is not accuracy.
-  Keep the generated report in ignored validation storage with source-request hashes.
+**Read the applicable entries in [Canonical Workflow Contracts](docs/canonical-workflows.md)
+before preparing, modifying, reviewing, installing, or running the workflows below.**
+That tracked reference preserves the complete delivery requirements and history;
+this index does not replace them or reopen retired installers. Respect each entry's
+explicit supersession, frozen-source boundaries, and offline/live evidence limits.
 
-- `normalization_workbench_review.py` submits up to ten explicitly approved alerts to
-  the loopback DEV Workbench in shadow mode. These are real operational DEV runs;
-  the frozen supplements are applied only in a separate offline consumer comparison.
-  Read complete persisted requests for hash checks, not the null-pruned Web DTO. Wait
-  for the new run ID and released execution lease, not a previous completed trace.
-  `--collect-only` never resubmits. Distinguish Profile-only changes from model additions,
-  use the complete model projection for field visibility, and do not claim apply-mode
-  decision accuracy or silently migrate Memory/index groups.
+- Legacy sec / Trace integration, selection, callback delivery, database releases,
+  and Mac operations: the `trace_agent/implementation/step02` through `step31`
+  entries. These delivery artifacts are local-only and remain excluded from Git.
+- Memory-scope and semantic-normalization validation: the `memory_scope_coverage.py`,
+  `normalization_workbench_review.py`, and `normalization_runtime_review.py` entries.
+- Corpus construction, DAMS supplementation, staged Runtime checks, ten-alert E2E,
+  internal PKL batches, and Alpha gates: the remaining corpus and acceptance entries.
 
-- `normalization_runtime_review.py` exercises the production semantic-review node on one
-  explicitly selected real alert. `--confirm-live` permits one review call, not automatic
-  output-budget escalation. Downstream analysis is deliberately stubbed to verify wiring;
-  its verdict is not quality evidence. Save request/result/timing and source hashes in a new
-  protected directory, with no operational Memory/index writes. Provider `length` remains
-  a failed review even when the existing Runtime path can finish.
-  Export the current review output JSON Schema beside the prompt. Record opt-in PingAn
-  feature facets separately; structural presence is not fingerprint quality or evidence
-  that an operational Memory was retrieved. Include merger/contract/consumer hashes.
-
-- Build the corpus with
-  `backend/.venv/bin/python validation/compact_zeus/corpus/build_alert_validation_corpus.py`.
-  Generated data is grouped under gitignored `validation/compact_zeus/data/` by corpus,
-  audit, review, compaction, and exploration purpose.
-- The full labeled DAMS corpus uses `corpus/build_dams_labeled_dataset.py` under
-  `validation/compact_zeus/`. It discovers all extracted batches under
-  `datas/source/dams_exports/` by CSV header; unknown schemas fail explicitly.
-  Stage expanded PKL/index/payload-store outputs separately, verify old-row retention
-  and chronology, then replace the complete artifact set without resetting SOC Memory.
-  Include `--supplement-pickle` with the curated 212-case corpus to retain special-test
-  alerts in the Web. `--existing-dataset` supports append-only supplementation without
-  re-reading CSVs; existing IDs win and new special cases receive no operational labels.
-- `./scripts/soc-runtime-validation.sh checkpoint-d` covers deterministic D0-D6.
-  D7/D10 are explicit-cost live boundaries; D8 Grounding and D9 Decision are
-  deterministic; D11 is full-corpus deterministic compatibility/reexecution stability.
-  D6-D11 are evaluation/maintenance stages, not extra Runtime nodes.
-- `validation/compact_zeus/e2e/run_ten_alert_e2e.py` is the canonical one-directory
-  ten-alert journey. It uses production services with isolated SQLite and explicit model
-  confirmation. Its knowledge-review output is inert and is never auto-promoted.
-- Internal PKL scale validation uses
-  `validation/compact_zeus/internal_batch/run_pingan_runtime_batch.py`, the production
-  `SocAnalysisService`, restricted loading, explicit live confirmation, protected output
-  modes, source/payload/model/config hash resume keys, and staged expansion `5 -> 50 -> all`.
-  It must not silently invoke MCP enrichment.
-- `./scripts/soc-alpha-acceptance.sh all` is local/test Alpha evidence only.
-  `./scripts/soc-alpha-readiness.sh all` packages the technical gate but keeps release
-  decision and production readiness pending owner review.
+The Data And Safety rules above and Evaluation Boundaries below apply throughout.
+Do not substitute synthetic or offline evidence for live model quality or deployment
+acceptance, and do not import validation tooling into production Runtime modules.
 
 ## Evaluation Boundaries
 
